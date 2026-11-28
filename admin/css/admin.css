@@ -1118,6 +1118,41 @@
   }
 }
 
+/* ---- 权限门控：校验通过前隐藏全部内容（防 FOUC） ----
+   components-admin.js 同步加 admin-gated；gate() 通过后移除。
+   隐藏范围：主内容区 + 侧栏 + 顶栏，仅保留居中的验证指示。 */
+body.admin-gated #main,
+body.admin-gated .admin-sidenav,
+body.admin-gated .admin-topbar,
+body.admin-gated .admin-sidenav-backdrop,
+body.admin-gated .skip-link {
+  display: none !important;
+}
+.admin-gate-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  background: var(--c-bg);
+}
+.admin-gate-loading span {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  letter-spacing: .08em;
+}
+.admin-gate-loading img {
+  image-rendering: pixelated;
+  animation: gate-pulse 1.2s ease-in-out infinite;
+}
+@keyframes gate-pulse {
+  0%, 100% { opacity: .45; }
+  50%      { opacity: 1; }
+}
+
 /* ---- 用户与权限页 ---- */
 .admin-users-hint {
   font-size: var(--fs-sm);
@@ -1227,6 +1262,13 @@
 }
 .admin-user-tags-editor .form-input { flex: 1 1 auto; }
 .admin-user-chip.is-tag {
+  background: var(--c-gold);
+  border-color: var(--c-gold);
+  color: #2A2D3A;
+}
+
+/* 受限文档「内部」徽章 */
+.admin-badge.is-restricted {
   background: var(--c-gold);
   border-color: var(--c-gold);
   color: #2A2D3A;

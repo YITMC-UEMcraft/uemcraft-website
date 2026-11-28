@@ -77,16 +77,6 @@
     return out;
   }
 
-  function renderForbidden() {
-    var main = document.getElementById('main') || document.body;
-    main.innerHTML = '<div class="admin-forbidden">'
-      + '<h1>无权限</h1>'
-      + '<p>只有超级管理员可以访问用户与权限管理。</p>'
-      + '<p><a class="btn btn-primary" href="index.html">返回仪表盘</a>'
-      + '<a class="btn btn-ghost" href="/index.html">返回网站</a></p>'
-      + '</div>';
-  }
-
   function render() {
     var html = '';
     users.forEach(function (u) {
@@ -256,7 +246,7 @@
   Auth.requireAuth().then(function (user) {
     currentUser = user;
     if (user.role !== 'super_admin') {
-      renderForbidden();
+      Auth.redirectToLogin('?denied=1');
       return;
     }
     loadAll();

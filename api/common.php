@@ -321,6 +321,57 @@ function userDisplayAvatar($user) {
     return (string) ($user['avatar_url'] ?? '');
 }
 
+/** 成员的标签集合（未登录返回空数组） */
+function docUserTags($user) {
+    if (!$user) return [];
+    $tags = json_decode($user['tags_json'] ?? '[]', true);
+    return is_array($tags) ? array_values($tags) : [];
+}
+
+/**
+ * 文档对用户是否可见（docs 表 required_tags_json）：
+ *   - required_tags_json 为空数组 → 公开文档，人人可见
+ *   - 管理员角色（admin/super_admin）→ 豁免可读
+ *   - 登录成员的标签与所需标签有交集 → 可读
+ *   - 其余（含未登录）→ 不可见（list/detail 中完全隐藏，不泄露存在性）
+ */
+function docVisibleTo($doc, $user) {
+    $required = json_decode($doc['required_tags_json'] ?? '[]', true);
+    if (!is_array($required) || count($required) === 0) return true;   // 公开文档
+    if (!$user) return false;
+    $role = $user['role'] ?? 'user';
+    if ($role === 'admin' || $role === 'super_admin') return true;
+    $userTags = docUserTags($user);
+    foreach ($required as $tag) {
+        if (in_array($tag, $userTags, true)) return true;
+    }
+    return false;
+}
+
+/** 文档所需标签校验：数组、≤10 个、每个 ≤16 字、去重；非法直接 400 */
+function validateDocTags($raw) {
+    if (!is_array($raw)) {
+        json_response(['success' => false, 'error' => '所需标签应为字符串数组'], 400);
+    }
+    $tags = [];
+    foreach ($raw as $tag) {
+        if (!is_string($tag)) {
+            json_response(['success' => false, 'error' => '所需标签必须是字符串'], 400);
+        }
+        $tag = trim($tag);
+        if ($tag === '') continue;
+        if (mb_strlen($tag, 'UTF-8') > 16) {
+            json_response(['success' => false, 'error' => '单个标签长度应为 1–16 字'], 400);
+        }
+        $tags[] = $tag;
+    }
+    $tags = array_values(array_unique($tags));
+    if (count($tags) > 10) {
+        json_response(['success' => false, 'error' => '所需标签最多 10 个'], 400);
+    }
+    return $tags;
+}
+
 // ---- 数据库连接 ----
 
 /**
@@ -566,6 +617,7 @@ function createSiteTables($db, $driver) {
             content MEDIUMTEXT NOT NULL,
             sort_order INT NOT NULL DEFAULT 0,
             status VARCHAR(16) NOT NULL DEFAULT 'published',
+            required_tags_json VARCHAR(500) NOT NULL DEFAULT '[]',
             created_at INT NOT NULL,
             updated_at INT NOT NULL,
             PRIMARY KEY (id),
@@ -757,6 +809,7 @@ function createSiteTables($db, $driver) {
         content     TEXT NOT NULL DEFAULT '',
         sort_order  INTEGER NOT NULL DEFAULT 0,
         status      TEXT NOT NULL DEFAULT 'published',
+        required_tags_json TEXT NOT NULL DEFAULT '[]',
         created_at  INTEGER NOT NULL,
         updated_at  INTEGER NOT NULL
     )");
@@ -1191,6 +1244,7 @@ function migrateSiteTables($db, $driver) {
             content MEDIUMTEXT NOT NULL,
             sort_order INT NOT NULL DEFAULT 0,
             status VARCHAR(16) NOT NULL DEFAULT 'published',
+            required_tags_json VARCHAR(500) NOT NULL DEFAULT '[]',
             created_at INT NOT NULL,
             updated_at INT NOT NULL,
             PRIMARY KEY (id),
@@ -1209,6 +1263,7 @@ function migrateSiteTables($db, $driver) {
                 content     TEXT NOT NULL DEFAULT '',
                 sort_order  INTEGER NOT NULL DEFAULT 0,
                 status      TEXT NOT NULL DEFAULT 'published',
+                required_tags_json TEXT NOT NULL DEFAULT '[]',
                 created_at  INTEGER NOT NULL,
                 updated_at  INTEGER NOT NULL
             )");
@@ -1220,6 +1275,17 @@ function migrateSiteTables($db, $driver) {
             if (strpos($e->getMessage(), 'already exists') === false) {
                 throw $e;
             }
+        }
+    }
+
+    // 迁移：docs 表新增 required_tags_json 列（按成员标签定向开放的内部文档）
+    try {
+        $test = $db->query("SELECT required_tags_json FROM docs LIMIT 0");
+    } catch (PDOException $e) {
+        if ($driver === 'mysql') {
+            $db->exec("ALTER TABLE docs ADD COLUMN required_tags_json VARCHAR(500) NOT NULL DEFAULT '[]'");
+        } else {
+            $db->exec("ALTER TABLE docs ADD COLUMN required_tags_json TEXT NOT NULL DEFAULT '[]'");
         }
     }
 

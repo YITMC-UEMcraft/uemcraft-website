@@ -19,14 +19,14 @@
   // 已登录：管理员直接进后台；普通用户提示无权限并给退出入口
   Auth.session().then(function (user) {
     if (!user) {
-      if (denied) Auth.showMessage(msg, '当前账号没有管理权限', 'error');
+      if (denied) Auth.showMessage(msg, '当前账号没有足够的权限访问该页面', 'error');
       return;
     }
     if (Auth.isAdminRole(user)) {
       window.location.href = 'index.html';
       return;
     }
-    Auth.showMessage(msg, '当前账号（' + (user.nickname || '未命名用户') + '）是普通用户，没有管理权限。', 'error');
+    Auth.showMessage(msg, '当前账号（' + (user.nickname || '未命名用户') + '）没有足够的权限访问该页面。', 'error');
     if (logoutBtn) {
       logoutBtn.style.display = '';
       logoutBtn.addEventListener('click', function () {

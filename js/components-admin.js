@@ -16,20 +16,20 @@
   // node: 对应的权限节点（与 api/common.php 的 ADMIN_PERMISSION_NODES 一致）；null = 只要求管理员身份
   // superOnly: 仅超级管理员可见
   var ADMIN_NAV = [
-    { label: '仪表盘',     path: 'index.html',   match: ['index', ''],              icon: '盘', node: null },
-    { label: '首页数据',   path: 'stats.html',   match: ['stats'],                 icon: '数', node: 'stats' },
-    { label: '发展历程',   path: 'timeline.html', match: ['timeline'],             icon: '历', node: 'timeline' },
-    { label: '新闻管理',   path: 'news.html',    match: ['news', 'news-edit'],      icon: '新', node: 'news' },
-    { label: '活动管理',   path: 'events.html',  match: ['events', 'events-edit'],  icon: '活', node: 'events' },
-    { label: '作品管理',   path: 'gallery.html', match: ['gallery', 'gallery-edit'], icon: '作', node: 'works' },
-    { label: '文档管理',   path: 'docs.html',    match: ['docs', 'docs-edit'],      icon: '文', node: 'docs' },
-    { label: '服务器管理', path: 'servers.html', match: ['servers', 'servers-edit'], icon: '服', node: 'servers' },
-    { label: 'PCL 主页',   path: 'pcl-cards.html', match: ['pcl-cards', 'pcl-cards-edit'], icon: 'P', node: 'pcl' },
-    { label: '图片管理',   path: 'images.html',  match: ['images'],                 icon: '图', node: 'images' },
-    { label: '捐赠管理',   path: 'donations.html', match: ['donations', 'donations-edit'], icon: '捐', node: 'donations' },
-    { label: '跑酷排行',   path: 'parkour.html',  match: ['parkour'],               icon: '跑', node: 'parkour' },
-    { label: '留言墙管理', path: 'wall.html',    match: ['wall'],                   icon: '墙', node: 'wall' },
-    { label: '用户与权限', path: 'users.html',   match: ['users'],                  icon: '权', node: null, superOnly: true }
+    { label: '仪表盘',     path: 'index.html',   match: ['index', ''],              icon: '盘', node: null, desc: '内容管理总览与快捷入口' },
+    { label: '首页数据',   path: 'stats.html',   match: ['stats'],                 icon: '数', node: 'stats', desc: '管理首页 Hero 统计条' },
+    { label: '发展历程',   path: 'timeline.html', match: ['timeline'],             icon: '历', node: 'timeline', desc: '管理关于页发展历程时间轴' },
+    { label: '新闻管理',   path: 'news.html',    match: ['news', 'news-edit'],      icon: '新', node: 'news', desc: '创建、编辑、发布新闻文章', statsHtml: '<span class="admin-stat">已发布 <strong id="newsPublished">-</strong> 篇</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">草稿 <strong id="newsDraft">-</strong> 篇</span>' },
+    { label: '活动管理',   path: 'events.html',  match: ['events', 'events-edit'],  icon: '活', node: 'events', desc: '发布活动、维护状态与精选', statsHtml: '<span class="admin-stat">近期 <strong id="eventsUpcoming">-</strong> 个</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">往期 <strong id="eventsPast">-</strong> 个</span>' },
+    { label: '作品管理',   path: 'gallery.html', match: ['gallery', 'gallery-edit'], icon: '作', node: 'works', desc: '社员作品、相册与下载链接', statsHtml: '<span class="admin-stat">已发布 <strong id="worksPublished">-</strong> 件</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">草稿 <strong id="worksDraft">-</strong> 件</span>' },
+    { label: '文档管理',   path: 'docs.html',    match: ['docs', 'docs-edit'],      icon: '文', node: 'docs', desc: '指南与文档、分类与排序', statsHtml: '<span class="admin-stat">已发布 <strong id="docsPublished">-</strong> 篇</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">草稿 <strong id="docsDraft">-</strong> 篇</span>' },
+    { label: '服务器管理', path: 'servers.html', match: ['servers', 'servers-edit'], icon: '服', node: 'servers', desc: '服务器地址、版本与状态', statsHtml: '<span class="admin-stat">已配置 <strong id="serverCount">-</strong> 台</span>' },
+    { label: 'PCL 主页',   path: 'pcl-cards.html', match: ['pcl-cards', 'pcl-cards-edit'], icon: 'P', node: 'pcl', desc: '设计 PCL2 启动器主页卡片与变量', statsHtml: '<span class="admin-stat">已配置 <strong id="pclCardCount">-</strong> 张卡片</span>' },
+    { label: '图片管理',   path: 'images.html',  match: ['images'],                 icon: '图', node: 'images', desc: '浏览、上传、重命名图片资源', statsHtml: '浏览 / 上传 / 删除' },
+    { label: '捐赠管理',   path: 'donations.html', match: ['donations', 'donations-edit'], icon: '捐', node: 'donations', desc: '记录与管理成员捐赠', statsHtml: '<span class="admin-stat">共 <strong id="donationCount">-</strong> 条</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">本月 <strong id="donationMonthCount">-</strong> 条</span>' },
+    { label: '跑酷排行',   path: 'parkour.html',  match: ['parkour'],               icon: '跑', node: 'parkour', desc: '导入 parkour.db 并管理排行榜', statsHtml: '地图 / 记录 / 封榜' },
+    { label: '留言墙管理', path: 'wall.html',    match: ['wall'],                   icon: '墙', node: 'wall', desc: '留言审核、编辑与删除', statsHtml: '审核 / 编辑 / 删除' },
+    { label: '用户与权限', path: 'users.html',   match: ['users'],                  icon: '权', node: null, superOnly: true, desc: '设置管理员、分配权限与超管转交' },
   ];
 
   /* ---- 当前页文件名（不含扩展名），如 /admin/news-edit.html → news-edit ---- */
@@ -112,6 +112,14 @@
     html += '</div>';
     html += '</div></header>';
 
+    /* ---- 权限门控：校验通过前隐藏全部内容，仅显示验证指示 ----
+       同步加类（在浏览器绘制前执行），无论网络多慢都不会闪现管理界面；
+       DOMContentLoaded 后由 admin-auth.js 的 gate() 完成校验并解除。 */
+    document.body.classList.add('admin-gated');
+    html += '<div class="admin-gate-loading" aria-live="polite">'
+      + '<img src="/assets/img/logo-256.webp" alt="" width="40" height="40">'
+      + '<span>正在验证权限…</span></div>';
+
     document.write(html);
 
     /* ---- 顶栏标题 = 当前导航项名称 ---- */
@@ -126,6 +134,25 @@
     document.addEventListener('DOMContentLoaded', function () {
       var title = document.getElementById('adminTopbarTitle');
       if (title && window.__adminPageLabel) title.textContent = window.__adminPageLabel;
+
+      /* ---- 门控校验：通过后解除隐藏并按权限过滤侧栏 ---- */
+      var Auth = window.UEMAdminAuth;
+      if (Auth) {
+        Auth.gate().then(function (user) {
+          document.body.classList.remove('admin-gated');
+          document.body.classList.add('admin-verified');
+          var gateEl = document.querySelector('.admin-gate-loading');
+          if (gateEl) gateEl.remove();
+          hydrateNav(user);
+          window.__adminUser = user;
+        }).catch(function () {
+          // gate 内部已跳转登录页，这里仅兜底移除加载指示
+          var gateEl = document.querySelector('.admin-gate-loading');
+          if (gateEl) gateEl.remove();
+        });
+      } else {
+        document.body.classList.remove('admin-gated');
+      }
 
       hydrateNav();
 
@@ -168,6 +195,9 @@
       });
     });
   }
+
+  /* 单一数据源对外暴露：仪表盘行等派生视图共用，避免两处维护 */
+  window.UEMAdminNav = ADMIN_NAV;
 
   render();
 })();

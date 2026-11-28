@@ -7,10 +7,14 @@
  *   GET  ?action=detail&slug=xxx                           （仅 status=published）
  *   GET  ?action=categories                                （返回所有分类列表）
  *
+ *   受限文档：docs.required_tags_json 非空时，仅「成员标签与所需标签有交集」
+ *   的登录用户（以及管理员角色）可见；无权者与访客的 list/categories/detail
+ *   中完全不可见，detail 返回与「不存在」相同的 404 文案，不泄露存在性。
+ *
  * 管理接口（需管理员会话，权限节点：docs）：
  *   GET  ?action=admin_list&page=1&limit=20&status=all|published|draft
  *   GET  ?action=admin_detail&id=xxx
- *   POST ?action=create    （JSON {category, title, slug, content, sort_order?, status?}）
+ *   POST ?action=create    （JSON {category, title, slug, content, sort_order?, status?, required_tags?}）
  *   POST ?action=update    （JSON {id, ...任意字段}）
  *   POST ?action=delete    （JSON {id}）
  */
@@ -24,32 +28,37 @@ $action = $_GET['action'] ?? '';
 try {
     $db = getSiteDb();
 
-    // ---- 公开：文档列表（仅已发布） ----
+    // ---- 公开：文档列表（仅已发布，按可见性过滤） ----
     if ($action === 'list') {
-        $stmt = $db->query("SELECT id, category, title, slug, sort_order FROM docs WHERE status = 'published' ORDER BY category ASC, sort_order ASC, id ASC");
-        $rows = $stmt->fetchAll();
-
-        foreach ($rows as &$row) {
-            $row['id'] = (int) $row['id'];
-            $row['sort_order'] = (int) $row['sort_order'];
+        $user = currentUser($db);
+        $stmt = $db->query("SELECT id, category, title, slug, sort_order, required_tags_json FROM docs WHERE status = 'published' ORDER BY category ASC, sort_order ASC, id ASC");
+        $rows = [];
+        foreach ($stmt->fetchAll() as $row) {
+            if (!docVisibleTo($row, $user)) continue;
+            $rows[] = [
+                'id'         => (int) $row['id'],
+                'category'   => $row['category'],
+                'title'      => $row['title'],
+                'slug'       => $row['slug'],
+                'sort_order' => (int) $row['sort_order'],
+            ];
         }
-        unset($row);
-
         json_response(['success' => true, 'data' => $rows]);
     }
 
-    // ---- 公开：文档详情（仅已发布） ----
+    // ---- 公开：文档详情（仅已发布，按可见性过滤；不可见与不存在同文案） ----
     if ($action === 'detail') {
         $slug = trim($_GET['slug'] ?? '');
         if ($slug === '') {
             json_response(['success' => false, 'error' => '缺少 slug 参数'], 400);
         }
 
+        $user = currentUser($db);
         $stmt = $db->prepare("SELECT * FROM docs WHERE slug = :slug AND status = 'published'");
         $stmt->execute([':slug' => $slug]);
         $row = $stmt->fetch();
 
-        if (!$row) {
+        if (!$row || !docVisibleTo($row, $user)) {
             json_response(['success' => false, 'error' => '文档不存在'], 404);
         }
 
@@ -59,10 +68,24 @@ try {
         json_response(['success' => true, 'data' => $row]);
     }
 
-    // ---- 公开：分类列表 ----
+    // ---- 公开：分类列表（与 list 同一可见性过滤） ----
     if ($action === 'categories') {
+        $user = currentUser($db);
         $stmt = $db->query("SELECT DISTINCT category FROM docs WHERE status = 'published' AND category != '' ORDER BY category ASC");
-        $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $rows = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $category) {
+            // 该分类下是否存在可见文档
+            $stmt2 = $db->prepare("SELECT COUNT(*) FROM docs WHERE category = :cat AND status = 'published'");
+            $stmt2->execute([':cat' => $category]);
+            $docs = $db->prepare("SELECT required_tags_json FROM docs WHERE category = :cat AND status = 'published'");
+            $docs->execute([':cat' => $category]);
+            $visible = false;
+            foreach ($docs->fetchAll() as $row) {
+                if (docVisibleTo($row, $user)) { $visible = true; break; }
+            }
+            if ($visible) $rows[] = $category;
+        }
+        sort($rows);
         json_response(['success' => true, 'data' => $rows]);
     }
 
@@ -85,6 +108,9 @@ try {
 
         $row['id'] = (int) $row['id'];
         $row['sort_order'] = (int) $row['sort_order'];
+        $tags = json_decode($row['required_tags_json'] ?? '[]', true);
+        $row['required_tags'] = is_array($tags) ? array_values($tags) : [];
+        unset($row['required_tags_json']);
 
         json_response(['success' => true, 'data' => $row]);
     }
@@ -108,7 +134,7 @@ try {
         $totalStmt->execute($params);
         $total = (int) $totalStmt->fetchColumn();
 
-        $stmt = $db->prepare("SELECT id, category, title, slug, sort_order, status, created_at, updated_at FROM docs $where ORDER BY category ASC, sort_order ASC, id ASC LIMIT :limit OFFSET :offset");
+        $stmt = $db->prepare("SELECT id, category, title, slug, sort_order, status, required_tags_json, created_at, updated_at FROM docs $where ORDER BY category ASC, sort_order ASC, id ASC LIMIT :limit OFFSET :offset");
         foreach ($params as $k => $v) {
             $stmt->bindValue($k, $v);
         }
@@ -122,6 +148,9 @@ try {
             $row['sort_order'] = (int) $row['sort_order'];
             $row['created_at'] = (int) $row['created_at'];
             $row['updated_at'] = (int) $row['updated_at'];
+            $tags = json_decode($row['required_tags_json'] ?? '[]', true);
+            $row['required_tags'] = is_array($tags) ? array_values($tags) : [];
+            unset($row['required_tags_json']);
         }
         unset($row);
 
@@ -150,6 +179,7 @@ try {
         $content   = $input['content'] ?? '';
         $sort_order = intval($input['sort_order'] ?? 0);
         $status    = trim($input['status'] ?? 'draft');
+        $requiredTags = array_key_exists('required_tags', $input) ? validateDocTags($input['required_tags']) : [];
 
         // 校验
         if ($title === '') {
@@ -173,9 +203,10 @@ try {
         }
 
         $ts = now();
+        $tagsJson = json_encode($requiredTags, JSON_UNESCAPED_UNICODE);
 
-        $stmt = $db->prepare("INSERT INTO docs (category, title, slug, content, sort_order, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$category, $title, $slug, $content, $sort_order, $status, $ts, $ts]);
+        $stmt = $db->prepare("INSERT INTO docs (category, title, slug, content, sort_order, status, required_tags_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$category, $title, $slug, $content, $sort_order, $status, $tagsJson, $ts, $ts]);
 
         json_response([
             'success' => true,
@@ -184,6 +215,7 @@ try {
                 'title'  => $title,
                 'slug'   => $slug,
                 'status' => $status,
+                'required_tags' => $requiredTags,
             ],
         ]);
     }
@@ -232,8 +264,13 @@ try {
             $status = $existing['status'];
         }
 
-        $stmt = $db->prepare("UPDATE docs SET category=?, title=?, slug=?, content=?, sort_order=?, status=?, updated_at=? WHERE id=?");
-        $stmt->execute([$category, $title, $slug, $content, $sort_order, $status, now(), $id]);
+        $requiredTags = array_key_exists('required_tags', $input) ? validateDocTags($input['required_tags']) : null;
+        $tagsJson = $requiredTags !== null
+            ? json_encode($requiredTags, JSON_UNESCAPED_UNICODE)
+            : $existing['required_tags_json'];
+
+        $stmt = $db->prepare("UPDATE docs SET category=?, title=?, slug=?, content=?, sort_order=?, status=?, required_tags_json=?, updated_at=? WHERE id=?");
+        $stmt->execute([$category, $title, $slug, $content, $sort_order, $status, $tagsJson, now(), $id]);
 
         json_response([
             'success' => true,

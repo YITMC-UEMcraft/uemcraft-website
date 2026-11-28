@@ -29,11 +29,13 @@ $page_desc  = 'UEMCraft 指南与文档——服务器规则、新手教程、�
 if ($isDetail) {
     try {
         $db   = getSiteDb();
-        $stmt = $db->prepare("SELECT title, category FROM docs WHERE slug = :slug AND status = 'published'");
+        $user = currentUser($db);
+        $stmt = $db->prepare("SELECT title, category, required_tags_json FROM docs WHERE slug = :slug AND status = 'published'");
         $stmt->execute([':slug' => $slug]);
         $row = $stmt->fetch();
 
-        if ($row) {
+        // 受限文档对无权者不输出标题（防泄露），与公开文档一致仅在可见时展示
+        if ($row && docVisibleTo($row, $user)) {
             $page_title = ($row['title'] ?: '文档') . ' — 指南与文档 — UEMCraft';
         }
     } catch (Throwable $e) {
@@ -66,15 +68,15 @@ if ($isDetail) {
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=8b1853c">
-  <link rel="stylesheet" href="/css/base.css?v=8b1853c">
-  <link rel="stylesheet" href="/css/layout.css?v=8b1853c">
-  <link rel="stylesheet" href="/css/components.css?v=8b1853c">
-  <link rel="stylesheet" href="/css/pages.css?v=8b1853c">
+  <link rel="stylesheet" href="/css/tokens.css?v=c6052a9">
+  <link rel="stylesheet" href="/css/base.css?v=c6052a9">
+  <link rel="stylesheet" href="/css/layout.css?v=c6052a9">
+  <link rel="stylesheet" href="/css/components.css?v=c6052a9">
+  <link rel="stylesheet" href="/css/pages.css?v=c6052a9">
 </head>
 <body class="docs-detail">
 
-<script src="/js/components-header.js?v=8b1853c"></script>
+<script src="/js/components-header.js?v=c6052a9"></script>
 <a href="#main" class="skip-link">跳转到主内容</a>
 
 <!-- ====== Main ====== -->
@@ -129,25 +131,25 @@ if ($isDetail) {
 
 </main>
 
-<script src="/js/components-footer.js?v=8b1853c"></script>
+<script src="/js/components-footer.js?v=c6052a9"></script>
 
 <!-- Markdown 引擎 -->
-<script defer src="/js/marked.umd.js?v=8b1853c"></script>
-<script defer src="/js/utils.js?v=8b1853c"></script>
-<script defer src="/js/cjk-spacing.js?v=8b1853c"></script>
-<script defer src="/js/code-highlight.js?v=8b1853c"></script>
+<script defer src="/js/marked.umd.js?v=c6052a9"></script>
+<script defer src="/js/utils.js?v=c6052a9"></script>
+<script defer src="/js/cjk-spacing.js?v=c6052a9"></script>
+<script defer src="/js/code-highlight.js?v=c6052a9"></script>
 
 <!-- 全局交互脚本 -->
-<script defer src="/js/nav.js?v=8b1853c"></script>
-<script defer src="/js/page-transition.js?v=8b1853c"></script>
-<script defer src="/js/theme.js?v=8b1853c"></script>
-<script defer src="/js/reveal.js?v=8b1853c"></script>
+<script defer src="/js/nav.js?v=c6052a9"></script>
+<script defer src="/js/page-transition.js?v=c6052a9"></script>
+<script defer src="/js/theme.js?v=c6052a9"></script>
+<script defer src="/js/reveal.js?v=c6052a9"></script>
 
 <!-- 图片查看器（与作品页共用） -->
-<script defer src="/js/lightbox.js?v=8b1853c"></script>
+<script defer src="/js/lightbox.js?v=c6052a9"></script>
 
 <!-- 文档页面逻辑 -->
-<script defer src="/js/docs.js?v=8b1853c"></script>
+<script defer src="/js/docs.js?v=c6052a9"></script>
 
 <?php if ($isDetail): ?>
 <script>

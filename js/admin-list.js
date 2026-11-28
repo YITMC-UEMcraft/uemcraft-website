@@ -450,8 +450,10 @@
       var sm = { published: '已发布', draft: '草稿' };
       var scm = { published: 'is-approved', draft: 'is-hidden' };
       var sl = sm[item.status] || item.status, sc = scm[item.status] || '';
+      var tagsBadge = (item.required_tags && item.required_tags.length)
+        ? '<span class="admin-badge is-restricted">内部</span>' : '';
       return '<article class="admin-card" data-id="' + item.id + '">'
-        + '<div class="admin-card-info"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + '</span>'
+        + '<div class="admin-card-info"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + tagsBadge + '</span>'
         + '<div class="admin-card-title-row">'
         + (item.category ? '<span class="admin-badge">' + Auth.escapeHtml(item.category) + '</span>' : '')
         + '<span class="admin-badge ' + sc + '">' + sl + '</span>'

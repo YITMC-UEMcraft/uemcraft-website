@@ -73,19 +73,28 @@ window.UEMAdminAuth = (function () {
     window.location.href = base + (extraQuery || '');
   }
 
-  /** 权限不足：保留后台外壳，只替换主内容区 */
-  function renderForbidden() {
-    var main = document.getElementById('main') || document.querySelector('main') || document.body;
-    main.innerHTML = '<div class="admin-forbidden">'
-      + '<h1>无权限</h1>'
-      + '<p>当前账号没有访问此页面的权限。</p>'
-      + '<p><a class="btn btn-primary" href="index.html">返回仪表盘</a>'
-      + '<a class="btn btn-ghost" href="/index.html">返回网站</a></p>'
-      + '</div>';
+  /**
+   * 页面门控：所有 admin 页面在展示内容前必须通过。
+   * 未登录 → 跳登录页；已登录但无管理员角色 → 跳登录卡（denied 提示）。
+   * 通过后返回 user（结果缓存在 session()，页面模块的 requireAuth 无二次请求）。
+   */
+  function gate() {
+    return session().then(function (user) {
+      if (!user) {
+        redirectToLogin();
+        return Promise.reject(new Error('401'));
+      }
+      if (!isAdminRole(user)) {
+        redirectToLogin('?denied=1');
+        return Promise.reject(new Error('forbidden'));
+      }
+      return user;
+    });
   }
 
   /**
-   * 页面守卫：校验登录、管理员角色与模块节点。
+   * 页面守卫：门控通过后校验模块节点。
+   * 缺节点同样跳登录卡（denied 提示），与门控行为保持一致；
    * node 为空时只要求管理员身份（仪表盘）。
    */
   function requireAuth(node) {
@@ -99,7 +108,7 @@ window.UEMAdminAuth = (function () {
         return Promise.reject(new Error('forbidden'));
       }
       if (!can(user, node)) {
-        renderForbidden();
+        redirectToLogin('?denied=1');
         return Promise.reject(new Error('forbidden'));
       }
       return user;
@@ -146,6 +155,7 @@ window.UEMAdminAuth = (function () {
     session: session,
     isAdminRole: isAdminRole,
     can: can,
+    gate: gate,
     api: api,
     requireAuth: requireAuth,
     logout: logout,

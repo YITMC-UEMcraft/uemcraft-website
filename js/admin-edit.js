@@ -767,6 +767,7 @@
       setInput('inputSortOrder', String(item.sort_order || 0));
       setInput('inputStatus', item.status || 'draft');
       setInput('inputContent', item.content || '');
+      setInput('inputRequiredTags', (item.required_tags || []).join('，'));
     }
 
     function getDocsFormData() {
@@ -776,7 +777,8 @@
         category: getVal('inputCategory'),
         sort_order: parseInt(getVal('inputSortOrder')) || 0,
         status: getVal('inputStatus') || 'draft',
-        content: getVal('inputContent')
+        content: getVal('inputContent'),
+        required_tags: getVal('inputRequiredTags').split(/[,，、\s]+/).map(function (t) { return t.trim(); }).filter(function (t) { return t !== ''; })
       };
     }
   }

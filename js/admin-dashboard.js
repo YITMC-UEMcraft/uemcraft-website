@@ -1,8 +1,8 @@
 /* ============================================================
    admin-dashboard.js — 管理后台仪表盘
-   依赖：admin-auth.js（UEMAdminAuth）
-   仅 admin/index.html 加载。
-   统计按权限节点按需加载；无权限的模块行直接隐藏（“隐藏并拦截”）。
+   模块行从 UEMAdminNav（components-admin.js 的 ADMIN_NAV）动态渲染，
+   与侧栏单一数据源、同一套权限过滤，保证仪表盘与侧栏永远一致。
+   统计按权限节点按需加载（strong id 与原静态行保持不变）。
    ============================================================ */
 (function () {
   'use strict';
@@ -10,38 +10,41 @@
   var Auth = window.UEMAdminAuth;
   if (!Auth) return;
 
-  // DOM 检测：仅在仪表盘页运行（页头改为 .admin-page-header 后，仪表盘容器是 .admin-dashboard-list）
+  // DOM 检测：仅在仪表盘页运行
+  var listEl = document.getElementById('dashboardList');
+  if (!listEl) return;
   if (!document.querySelector('.admin-dashboard-list')) return;
 
-  // 仪表盘行 → 权限节点（与 components-admin.js 的 ADMIN_NAV 对应）
-  var ROW_NODES = {
-    'news.html': 'news',
-    'events.html': 'events',
-    'gallery.html': 'works',
-    'docs.html': 'docs',
-    'servers.html': 'servers',
-    'pcl-cards.html': 'pcl',
-    'images.html': 'images',
-    'donations.html': 'donations',
-    'parkour.html': 'parkour',
-    'wall.html': 'wall'
-  };
-
-  function hideForbiddenRows(user) {
-    var rows = document.querySelectorAll('.admin-dashboard-row');
-    for (var i = 0; i < rows.length; i++) {
-      var href = (rows[i].getAttribute('href') || '').replace(/^.*\//, '');
-      var node = ROW_NODES[href];
-      if (node && !Auth.can(user, node)) {
-        rows[i].style.display = 'none';
-      }
-    }
+  function esc(text) {
+    return Auth.escapeHtml(text);
   }
 
-  Auth.requireAuth().then(function (user) {
-    hideForbiddenRows(user);
+  /* 渲染模块行：与侧栏 ADMIN_NAV 同源同过滤 */
+  function renderRows(user) {
+    var nav = window.UEMAdminNav || [];
+    var html = '';
+    nav.forEach(function (item) {
+      if (item.path === 'index.html') return;                 // 仪表盘自身
+      if (item.superOnly && user.role !== 'super_admin') return;
+      if (item.node && !Auth.can(user, item.node)) return;    // 无权限模块不渲染
 
-    // 新闻统计
+      html += '<a href="' + item.path + '" class="admin-dashboard-row">';
+      html += '<span class="admin-dashboard-row-icon" aria-hidden="true">' + esc(item.icon) + '</span>';
+      html += '<span class="admin-dashboard-row-main">';
+      html += '<span class="admin-dashboard-row-name">' + esc(item.label) + '</span>';
+      html += '<span class="admin-dashboard-row-desc">' + esc(item.desc || '') + '</span>';
+      html += '</span>';
+      if (item.statsHtml) {
+        html += '<span class="admin-dashboard-row-stats">' + item.statsHtml + '</span>';
+      }
+      html += '<span class="admin-dashboard-row-arrow" aria-hidden="true">→</span>';
+      html += '</a>';
+    });
+    listEl.innerHTML = html;
+  }
+
+  /* ---- 统计（按权限节点按需加载） ---- */
+  function loadStats(user) {
     if (Auth.can(user, 'news')) {
       Auth.api('../api/news.php?action=admin_list&limit=1').then(function (json) {
         if (json.success) {
@@ -54,7 +57,6 @@
       }).catch(function () {});
     }
 
-    // 活动统计
     if (Auth.can(user, 'events')) {
       Auth.api('../api/events.php?action=admin_list&limit=1').then(function (json) {
         if (json.success) {
@@ -70,7 +72,6 @@
       }).catch(function () {});
     }
 
-    // 作品统计
     if (Auth.can(user, 'works')) {
       Auth.api('../api/works.php?action=admin_list&limit=1').then(function (json) {
         if (json.success) {
@@ -83,7 +84,6 @@
       }).catch(function () {});
     }
 
-    // 文档统计
     if (Auth.can(user, 'docs')) {
       Auth.api('../api/docs.php?action=admin_list&limit=1&status=all').then(function (json) {
         if (json.success) {
@@ -96,16 +96,12 @@
       }).catch(function () {});
     }
 
-    // 服务器统计
     if (Auth.can(user, 'servers')) {
       Auth.api('../api/servers.php?action=admin_list&limit=1').then(function (json) {
-        if (json.success) {
-          Auth.setText('serverCount', json.total || 0);
-        }
+        if (json.success) Auth.setText('serverCount', json.total || 0);
       }).catch(function () {});
     }
 
-    // 捐赠统计（总量 + 本月）
     if (Auth.can(user, 'donations')) {
       Auth.api('../api/donations.php?action=admin_list&limit=1').then(function (json) {
         if (json.success) {
@@ -119,14 +115,16 @@
       }).catch(function () {});
     }
 
-    // PCL 主页统计
     if (Auth.can(user, 'pcl')) {
       Auth.api('../api/pcl.php?action=card_list').then(function (json) {
-        if (json.success) {
-          Auth.setText('pclCardCount', (json.data || []).length);
-        }
+        if (json.success) Auth.setText('pclCardCount', (json.data || []).length);
       }).catch(function () {});
     }
+  }
+
+  Auth.requireAuth().then(function (user) {
+    renderRows(user);
+    loadStats(user);
   }).catch(function () {});
 
   // 退出按钮由 components-admin.js（外壳）统一绑定
