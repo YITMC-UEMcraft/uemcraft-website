@@ -96,6 +96,13 @@
     var positions = [], uvs = [], colors = [], indices = [];
     var vertBase = 0;
 
+    /* HD 皮肤支持：UV 展开图定义在 64×64（旧版 64×32）的基准模板上，
+       HD 皮肤（128×128 等）是基准模板的整数倍放大，坐标需按基准模板归一化
+       （除以 64 / 32），而不是除以实际纹理尺寸——否则 HD 皮肤全部面
+       会采样到左上角的未使用区域，整模型渲染成错误剪影。 */
+    var uDiv = 64;                // 展开图宽度定义在 64 宽的基准模板上
+    var vDiv = 64 * texH / texW;  // 模板高度：现代 64×64 → 64；旧版 64×32 → 32
+
     faceDefs.forEach(function (f) {
       var rx = f.uv.rect[0], ry = f.uv.rect[1], rw = f.uv.rect[2], rh = f.uv.rect[3];
       // 角顺序：BL, BR, TR, TL（从面外侧看为逆时针 => 正面朝外）
@@ -107,7 +114,7 @@
 
       for (var i = 0; i < 4; i++) {
         positions.push(f.pos[i * 3], f.pos[i * 3 + 1], f.pos[i * 3 + 2]);
-        uvs.push(uArr[i] / texW, 1 - vArr[i] / texH); // flipY 纹理：v 取反
+        uvs.push(uArr[i] / uDiv, 1 - vArr[i] / vDiv); // flipY 纹理：v 取反
         colors.push(f.shade, f.shade, f.shade);
       }
       indices.push(vertBase, vertBase + 1, vertBase + 2,

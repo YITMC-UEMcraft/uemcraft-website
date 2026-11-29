@@ -2527,6 +2527,8 @@
   transition: filter var(--duration);
 }
 [data-theme="dark"] .skin-tool-btn img { filter: none; }
+/* MC 主题同为深色背景，图标保持白色 */
+[data-theme="mc"] .skin-tool-btn img { filter: none; }
 .skin-tool-btn .ic-continue { display: none; }
 .skin-tool-btn.is-paused .ic-pause { display: none; }
 .skin-tool-btn.is-paused .ic-continue { display: block; }
