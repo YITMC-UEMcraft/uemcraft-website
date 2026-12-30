@@ -56,6 +56,13 @@ document.addEventListener('DOMContentLoaded', function () {
       backdrop.addEventListener('click', closeMobileNav);
     }
 
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && mobileNav.classList.contains('is-open')) {
+        closeMobileNav();
+        hamburger.focus();
+      }
+    });
+
     // 窗口跨断点自动关闭
     var mqDesktop = window.matchMedia('(min-width: 992px)');
     mqDesktop.addEventListener('change', function (e) {

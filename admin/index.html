@@ -7,31 +7,17 @@
   <meta name="theme-color" content="#213d87">
   <title>管理后台 — UEMCraft</title>
   <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <script src="/js/theme.js?v=f0dccc4"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/base.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/layout.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/components.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/pages.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/sheep.css?v=f0dccc4">
+  <link rel="stylesheet" href="css/admin.css?v=f0dccc4">
 </head>
 <body>
-<script src="/js/components-admin.js?v=9a87c27"></script>
+<script src="/js/components-admin.js?v=f0dccc4"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -59,13 +45,12 @@
 
 
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/admin-dashboard.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f0dccc4"></script>
+<script defer src="/js/utils.js?v=f0dccc4"></script>
+<script defer src="/js/cjk-spacing.js?v=f0dccc4"></script>
+<script defer src="/js/nav.js?v=f0dccc4"></script>
+<script defer src="/js/page-transition.js?v=f0dccc4"></script>
+<script defer src="/js/admin-auth.js?v=f0dccc4"></script>
+<script defer src="/js/admin-dashboard.js?v=f0dccc4"></script>
 </body>
 </html>

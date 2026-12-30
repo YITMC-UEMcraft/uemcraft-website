@@ -461,6 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
       if (heroServerName) heroServerName.textContent = '暂未配置';
+      if (heroStatus) heroStatus.closest('.hero-visual').classList.add('is-unconfigured');
       if (heroStatus) heroStatus.textContent = '';
       if (heroPlayers) heroPlayers.textContent = '--';
       if (heroVersion) heroVersion.textContent = '--';

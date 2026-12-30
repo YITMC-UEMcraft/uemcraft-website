@@ -8,7 +8,6 @@ document.addEventListener('DOMContentLoaded', function () {
   var gallery = document.getElementById('heroGallery');
   if (!gallery) return;
 
-  var hero = gallery.parentElement;
   var track = gallery.querySelector('.hero-gallery-track');
   var dotsWrap = document.getElementById('heroGalleryDots');
 
@@ -30,34 +29,43 @@ document.addEventListener('DOMContentLoaded', function () {
     return;
   }
 
-  // 无缝循环：开头克隆最后一张、末尾克隆第一张
-  track.insertBefore(slides[slides.length - 1].cloneNode(true), track.firstChild);
-  track.appendChild(slides[0].cloneNode(true));
-
-  var count = slides.length; // 真实张数；DOM 索引 1..count 为真实 slide
+  var count = slides.length;
+  var festival = document.createElement('div');
+  festival.className = 'hero-slide sheep-scene';
+  var festive;
   var current = 1;           // 当前 DOM 索引
   var AUTO_MS = 5000;
   var timer = null;
 
   // 初次载入随机选一张，本次会话内刷新保持不变
   var INDEX_KEY = 'uemcraft-hero-index';
-  var saved = parseInt(sessionStorage.getItem(INDEX_KEY), 10);
-  var initialIdx = (saved >= 0 && saved < count) ? saved : Math.floor(Math.random() * count);
-  if (!(saved >= 0 && saved < count)) {
-    sessionStorage.setItem(INDEX_KEY, String(initialIdx));
-  }
-  current = initialIdx + 1;
-
-  // 指示点
-  for (var i = 0; i < count; i++) {
-    (function (realIdx) {
+  var initialIdx = Math.floor(Math.random() * count);
+  try {
+    var saved = parseInt(sessionStorage.getItem(INDEX_KEY), 10);
+    if (saved >= 0 && saved < count) initialIdx = saved;
+    else sessionStorage.setItem(INDEX_KEY, String(initialIdx));
+  } catch (_) { /* 隐私模式下仍可浏览画廊 */ }
+  // 保持校园图集的会话索引独立，切换外观时只重建幻灯片和指示点。
+  function syncGallery() {
+    var enabled = document.documentElement.dataset.theme === 'sheep';
+    if (festive === enabled) return;
+    festive = enabled;
+    var items = festive ? [festival].concat(slides) : slides;
+    count = items.length;
+    current = festive ? 1 : initialIdx + 1;
+    track.replaceChildren(items[count - 1].cloneNode(true), ...items, items[0].cloneNode(true));
+    dotsWrap.replaceChildren();
+    items.forEach(function (item, realIdx) {
       var dot = document.createElement('button');
       dot.type = 'button';
-      dot.className = 'hero-gallery-dot' + (realIdx === initialIdx ? ' is-active' : '');
-      dot.setAttribute('aria-label', '切换到第 ' + (realIdx + 1) + ' 张背景');
+      dot.className = 'hero-gallery-dot';
+      dot.setAttribute('aria-label', item === festival ? '三羊开泰' : '校园风景 ' + (slides.indexOf(item) + 1));
       dot.addEventListener('click', function () { goTo(realIdx + 1); restart(); });
       dotsWrap.appendChild(dot);
-    })(i);
+    });
+    setTransform(current, false);
+    updateDots();
+    start();
   }
 
   // DOM 索引 -> 真实索引
@@ -70,6 +78,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var dots = dotsWrap.children;
     for (var j = 0; j < dots.length; j++) {
       dots[j].classList.toggle('is-active', j === r);
+      dots[j].setAttribute('aria-pressed', String(j === r));
     }
   }
 
@@ -103,14 +112,20 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   function stop() { if (timer) { clearInterval(timer); timer = null; } }
-  function start() { stop(); timer = setInterval(next, AUTO_MS); }
+  function start() {
+    stop();
+    if (!festive && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      timer = setInterval(next, AUTO_MS);
+    }
+  }
   function restart() { start(); }
 
   // 触摸滑动
   var startX = 0, deltaX = 0, tracking = false;
   gallery.addEventListener('touchstart', function (e) {
-    startX = e.touches[0].clientX; tracking = true; stop();
+    startX = e.touches[0].clientX; deltaX = 0; tracking = true; stop();
   }, { passive: true });
+  gallery.addEventListener('touchcancel', function () { tracking = false; restart(); });
   gallery.addEventListener('touchmove', function (e) {
     if (!tracking) return;
     deltaX = e.touches[0].clientX - startX;
@@ -135,10 +150,8 @@ document.addEventListener('DOMContentLoaded', function () {
   gallery.addEventListener('mouseenter', stop);
   gallery.addEventListener('mouseleave', start);
 
-  // 初次定位不播放过渡，避免刷新时滚动动画
-  setTransform(current, false);
-  updateDots();
-  start();
+  syncGallery();
+  document.addEventListener('uemcraft:themechange', syncGallery);
 
   // ---- 视差滚动效果 ----
   var parallax = document.getElementById('heroParallax');
@@ -161,7 +174,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function onScroll() {
-      if (!ticking) {
+      if (!festive && !ticking) {
         requestAnimationFrame(updateParallax);
         ticking = true;
       }

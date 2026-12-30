@@ -8,30 +8,16 @@
   <meta name="color-scheme" content="light dark">
   <title>UEMCraft — 应急管理大学 Minecraft 同好会</title>
   <link rel="icon" href="favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <script src="/js/theme.js?v=f0dccc4"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/base.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/layout.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/components.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/pages.css?v=f0dccc4">
+  <link rel="stylesheet" href="/css/sheep.css?v=f0dccc4">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f0dccc4"></script>
 
 <!-- Page Loader -->
 <div class="page-loader" id="pageLoader" aria-hidden="true">
@@ -67,7 +53,8 @@
   <div class="container hero-index-content">
     <!-- 左侧文字内容 -->
     <div class="hero-text">
-      <h1 class="hero-title-cn reveal reveal-delay-1">方寸之间，<br>筑应大万千。</h1>
+      <div class="sheep-greeting" data-no-cjk>丁未羊年 <span>2027</span> 三羊开泰</div>
+      <h1 class="hero-title-cn reveal reveal-delay-1">方寸之间，<br><span>筑应大万千。</span></h1>
       <p class="hero-desc reveal reveal-delay-2">应急管理大学 Minecraft 同好会<br>欢迎来到所有 UEMer 的第二宇宙！</p>
       <div class="hero-bottom reveal reveal-delay-3">
         <div class="hero-cta">
@@ -75,7 +62,7 @@
           <a href="gallery/" class="btn btn-outline btn-lg">查看作品</a>
         </div>
         <!-- 服务器信息 -->
-        <div class="hero-visual" id="heroServerInfo" title="点击查看详情">
+        <a class="hero-visual" id="heroServerInfo" href="#serverSection" title="查看服务器状态">
           <div class="hero-server-info">
             <div class="hero-server-name" id="heroServerName">服务器</div>
             <div class="hero-server-status">
@@ -88,7 +75,7 @@
               <span class="hero-server-stat">延迟 <span id="heroLatency">--</span></span>
             </div>
           </div>
-        </div>
+        </a>
       </div>
     </div>
   </div>
@@ -255,30 +242,17 @@
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/code-highlight.js?v=9a87c27"></script>
-<script defer src="/js/content.js?v=9a87c27"></script>
-<script defer src="/js/loader.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
-<script defer src="/js/site-stats.js?v=9a87c27"></script>
-<script defer src="/js/server.js?v=9a87c27"></script>
-<script defer src="/js/hero-gallery.js?v=9a87c27"></script>
-<script>
-  // 点击 Hero 服务器信息平滑滚动到 SERVER section
-  var heroServerInfo = document.getElementById('heroServerInfo');
-  if (heroServerInfo) {
-    heroServerInfo.addEventListener('click', function() {
-      var serverSection = document.getElementById('serverSection');
-      if (serverSection) {
-        serverSection.scrollIntoView({ behavior: 'smooth' });
-      }
-    });
-  }
-</script>
+<script src="/js/components-footer.js?v=f0dccc4"></script>
+<script defer src="/js/utils.js?v=f0dccc4"></script>
+<script defer src="/js/cjk-spacing.js?v=f0dccc4"></script>
+<script defer src="/js/code-highlight.js?v=f0dccc4"></script>
+<script defer src="/js/content.js?v=f0dccc4"></script>
+<script defer src="/js/loader.js?v=f0dccc4"></script>
+<script defer src="/js/nav.js?v=f0dccc4"></script>
+<script defer src="/js/page-transition.js?v=f0dccc4"></script>
+<script defer src="/js/reveal.js?v=f0dccc4"></script>
+<script defer src="/js/site-stats.js?v=f0dccc4"></script>
+<script defer src="/js/server.js?v=f0dccc4"></script>
+<script defer src="/js/hero-gallery.js?v=f0dccc4"></script>
 </body>
 </html>
