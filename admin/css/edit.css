@@ -84,6 +84,21 @@
   background: var(--c-surface);
 }
 
+/* 横屏和矮窗口也要给顶栏、工具栏和吸底保存栏留出空间。 */
+@media (max-height: 540px) {
+  #editPreview {
+    min-height: 80px;
+    height: calc(100vh - 210px);
+    height: calc(100dvh - 210px);
+  }
+}
+@media (max-height: 540px) and (max-width: 640px) {
+  #editPreview {
+    height: calc(100vh - 240px);
+    height: calc(100dvh - 240px);
+  }
+}
+
 .edit-section .dynamic-list:not(:empty) { margin-bottom: var(--space-sm); }
 .edit-section .dynamic-list-item .download-link-name { max-width: 12rem; }
 .edit-section .dynamic-list-item .btn-remove { width: 38px; height: 38px; }

@@ -485,10 +485,10 @@
     var renderer = new window.marked.Renderer();
     renderer.html = function (token) { return Auth.escapeHtml(token.text); };
     renderer.link = function (token) { return '<a>' + this.parser.parseInline(token.tokens) + '</a>'; };
-    function renderPreview() {
+    function previewDocument() {
       var html = window.marked.parse(editor.value, { renderer: renderer });
       var style = getComputedStyle(editor);
-      preview.srcdoc = '<!doctype html><html lang="zh-CN"><head>' +
+      return '<!doctype html><html lang="zh-CN"><head>' +
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src https: http:; base-uri \'none\'; form-action \'none\'">' +
         '<meta name="referrer" content="no-referrer"><style>' +
         'body{margin:16px;font:15px/1.75 system-ui,sans-serif;overflow-wrap:anywhere;color:' + style.getPropertyValue('--c-text') + ';background:' + style.getPropertyValue('--c-surface') + '}' +
@@ -496,24 +496,41 @@
         'pre,code{background:color-mix(in srgb,currentColor 7%,transparent)}' +
         'blockquote{margin:0;padding-left:1em;border-left:3px solid GrayText}' +
         'table{border-collapse:collapse}td,th{padding:4px 8px;border:1px solid GrayText}' +
-        '</style></head><body>' + (html || '还没有可预览的内容。') + '</body></html>';
+        '</style></head><body>' + (html.trim() || '还没有可预览的内容。') + '</body></html>';
+    }
+
+    function revealPreview() {
+      // 工具栏刚滚入视口时，预览可能完全落在吸底的保存栏后面。
+      var actions = form.querySelector('.form-actions');
+      var bottom = Math.min(window.innerHeight, actions.getBoundingClientRect().top) - 12;
+      if (preview.getBoundingClientRect().bottom > bottom) {
+        tools.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
     }
     new MutationObserver(function () {
-      if (!preview.hidden) renderPreview();
+      if (!preview.hidden) preview.srcdoc = previewDocument();
     }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
     toggle.addEventListener('click', function () {
+      var opening = preview.hidden;
+      var source;
       try {
-        if (preview.hidden) renderPreview();
+        if (opening) source = previewDocument();
       } catch (error) {
         showMessage('预览失败，仍可继续编辑。', 'error');
         return;
       }
-      editor.hidden = !editor.hidden;
-      preview.hidden = !editor.hidden;
-      if (insert) insert.hidden = editor.hidden;
-      toggle.textContent = editor.hidden ? '继续编辑' : '预览';
-      toggle.setAttribute('aria-expanded', String(editor.hidden));
-      if (!editor.hidden) editor.focus({ preventScroll: true });
+      editor.hidden = opening;
+      preview.hidden = !opening;
+      if (insert) insert.hidden = opening;
+      toggle.textContent = opening ? '继续编辑' : '预览';
+      toggle.setAttribute('aria-expanded', String(opening));
+      if (opening) {
+        // 在可见状态下加载，未改动的文档保留上次预览的滚动位置。
+        if (preview.srcdoc !== source) preview.srcdoc = source;
+        revealPreview();
+      } else {
+        editor.focus({ preventScroll: true });
+      }
     });
   }
 })();

@@ -112,16 +112,16 @@ $iso_date = $article_date ? $article_date . 'T00:00:00+08:00' : '';
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
-  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
-  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
-  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
-  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
-  <link rel="stylesheet" href="/css/content-pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/tokens.css?v=4eb0cd5">
+  <link rel="stylesheet" href="/css/base.css?v=4eb0cd5">
+  <link rel="stylesheet" href="/css/layout.css?v=4eb0cd5">
+  <link rel="stylesheet" href="/css/components.css?v=4eb0cd5">
+  <link rel="stylesheet" href="/css/pages.css?v=4eb0cd5">
+  <link rel="stylesheet" href="/css/content-pages.css?v=4eb0cd5">
 </head>
 <body>
 
-<script src="/js/components-header.js?v=f3054e8"></script>
+<script src="/js/components-header.js?v=4eb0cd5"></script>
 <a href="#main" class="skip-link">跳转到主内容</a>
 
 <!-- ====== Main ====== -->
@@ -178,26 +178,26 @@ $iso_date = $article_date ? $article_date . 'T00:00:00+08:00' : '';
 
 </main>
 
-<script src="/js/components-footer.js?v=f3054e8"></script>
+<script src="/js/components-footer.js?v=4eb0cd5"></script>
 
 <!-- Markdown 引擎：marked.js（自托管，零依赖，避免 CDN 阻塞） -->
 <?php if ($isDetail): ?>
-<script defer src="/js/marked.umd.js?v=f3054e8"></script>
+<script defer src="/js/marked.umd.js?v=4eb0cd5"></script>
 <?php endif; ?>
 
 <!-- 内容数据与渲染 -->
-<script defer src="/js/utils.js?v=f3054e8"></script>
-<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=4eb0cd5"></script>
+<script defer src="/js/cjk-spacing.js?v=4eb0cd5"></script>
 <?php if ($isDetail): ?>
-<script defer src="/js/code-highlight.js?v=f3054e8"></script>
+<script defer src="/js/code-highlight.js?v=4eb0cd5"></script>
 <?php endif; ?>
-<script defer src="/js/content.js?v=f3054e8"></script>
+<script defer src="/js/content.js?v=4eb0cd5"></script>
 
 <!-- 全局交互脚本 -->
-<script defer src="/js/nav.js?v=f3054e8"></script>
-<script defer src="/js/page-transition.js?v=f3054e8"></script>
-<script defer src="/js/theme.js?v=f3054e8"></script>
-<script defer src="/js/reveal.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=4eb0cd5"></script>
+<script defer src="/js/page-transition.js?v=4eb0cd5"></script>
+<script defer src="/js/theme.js?v=4eb0cd5"></script>
+<script defer src="/js/reveal.js?v=4eb0cd5"></script>
 
 <?php if ($isDetail): ?>
 <!-- 传递 slug 给前端 -->

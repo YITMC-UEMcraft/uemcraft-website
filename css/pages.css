@@ -789,7 +789,6 @@
 
 #serverSection { scroll-margin-top:var(--header-h); }
 #serverSection, #eventsSection { padding-block:var(--space-3xl); }
-#serverSection .section-head, #eventsSection .section-head { margin-bottom:var(--space-3xl); }
 @media (max-width:480px) {
   #serverSection, #eventsSection { padding-block:var(--space-2xl); }
 }
