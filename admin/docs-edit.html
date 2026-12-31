@@ -5,38 +5,23 @@
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
-  <title id="pageTitle">编辑文档 — UEMCraft</title>
-  <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <title id="pageTitle">新建文档 — UEMCraft</title>
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <script src="/js/admin-theme.js?v=f3054e8"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="css/shell.css?v=f3054e8">
+  <link rel="stylesheet" href="css/admin.css?v=f3054e8">
+  <link rel="stylesheet" href="css/edit.css?v=f3054e8">
 </head>
-<body>
-<script src="/js/components-admin.js?v=9a87c27"></script>
+<body class="admin-app admin-gated">
+<noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
+<script src="/js/components-admin.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
-
-
-
 
 <!-- ====== Main ====== -->
 <main id="main">
@@ -51,61 +36,70 @@
 
 <section class="section">
   <div class="container">
-    <form id="docsForm" class="admin-edit-form" novalidate>
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label for="inputTitle">标题 <span class="required">*</span></label>
-          <input type="text" id="inputTitle" class="form-input" placeholder="文档标题" required maxlength="255">
+    <div id="editLoad" class="edit-load" role="status">
+      <span id="editLoadText">正在载入表单…</span>
+      <button id="editRetry" type="button" class="btn btn-ghost btn-sm" hidden>重新加载</button>
+    </div>
+    <form id="docsForm" class="admin-edit-form" method="post" novalidate hidden>
+      <fieldset class="edit-section">
+        <legend>文档信息</legend>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputTitle">标题 <span class="required">*</span></label>
+            <input type="text" id="inputTitle" name="title" class="form-input" placeholder="文档标题" required maxlength="255">
+          </div>
         </div>
-      </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputSlug">网址标识（Slug） <span class="required">*</span></label>
+            <input type="text" id="inputSlug" name="slug" maxlength="255" autocapitalize="none" spellcheck="false" class="form-input" placeholder="例如 uemcraft-2026" required>
+            <small class="form-help">至少 2 位，可用英文字母、数字和中间的连字符</small>
+          </div>
+          <div class="form-group">
+            <label for="inputCategory">分类</label>
+            <input type="text" id="inputCategory" name="category" class="form-input" placeholder="例如 新手教程" list="categoryList" maxlength="100">
+            <datalist id="categoryList"></datalist>
+            <small class="form-help">相同分类的文档会自动归为一组</small>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputSortOrder">排序</label>
+            <input type="number" id="inputSortOrder" name="sort_order" max="2147483647" class="form-input" placeholder="0" value="0" min="0">
+            <small class="form-help">数字越小越靠前</small>
+          </div>
+          <div class="form-group">
+            <label for="inputStatus">状态</label>
+            <select id="inputStatus" name="status" class="form-input">
+              <option value="draft">草稿</option>
+              <option value="published">已发布</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputRequiredTags">所需标签（内部文档）</label>
+            <input type="text" id="inputRequiredTags" name="required_tags" class="form-input" placeholder="例如 技术组，管理组">
+            <small class="form-help">留空则发布后所有人可见。填写后仅管理员和拥有任一标签的成员可见。用逗号分隔，最多 10 个，每个不超过 16 字。</small>
+          </div>
+        </div>
+      </fieldset>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label for="inputSlug">Slug <span class="required">*</span></label>
-          <input type="text" id="inputSlug" class="form-input" placeholder="url-slug（字母、数字、连字符）" required pattern="[a-z0-9\-]+">
-          <small class="form-help">用于 URL，如 <code>server-rules</code></small>
+      <fieldset class="edit-section">
+        <legend>文档正文</legend>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputContent">正文（Markdown）</label>
+            <textarea id="inputContent" name="content" class="form-textarea admin-content-textarea" rows="25" placeholder="Markdown 格式正文"></textarea>
+            <small class="form-help">支持 Markdown 语法，标题（h2/h3）会自动生成本页目录，显示在阅读页左侧边栏</small>
+          </div>
         </div>
-        <div class="form-group">
-          <label for="inputCategory">分类</label>
-          <input type="text" id="inputCategory" class="form-input" placeholder="如：新手教程" list="categoryList" maxlength="100">
-          <datalist id="categoryList"></datalist>
-          <small class="form-help">相同分类的文档会自动归为一组</small>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label for="inputSortOrder">排序</label>
-          <input type="number" id="inputSortOrder" class="form-input" placeholder="0" value="0" min="0">
-          <small class="form-help">数字越小越靠前</small>
-        </div>
-        <div class="form-group">
-          <label for="inputStatus">状态</label>
-          <select id="inputStatus" class="form-input">
-            <option value="draft">草稿</option>
-            <option value="published">已发布</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="inputRequiredTags">所需标签（内部文档）</label>
-          <input type="text" id="inputRequiredTags" class="form-input" placeholder="留空 = 公开文档；多个标签用逗号分隔，如：技术组,管理组">
-          <div class="form-hint">设置后，仅拥有对应标签的成员可在文档列表与阅读页看到此文档（管理员不受限）</div>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label for="inputContent">正文 <span class="required">*</span></label>
-          <textarea id="inputContent" class="form-textarea admin-content-textarea" rows="25" placeholder="Markdown 格式正文"></textarea>
-          <small class="form-help">支持 Markdown 语法，标题（h2/h3）会自动生成本页目录，显示在阅读页左侧边栏</small>
-        </div>
-      </div>
-
-      <span id="formMessage" class="wall-form-message" role="status" aria-live="polite"></span>
+      </fieldset>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary" id="saveBtn">保存</button>
+        <span id="formMessage" class="wall-form-message" role="status" aria-live="polite"></span>
         <a href="docs.html" class="btn btn-ghost">取消</a>
+        <button type="submit" class="btn btn-primary" id="saveBtn" aria-keyshortcuts="Control+S Meta+S" title="保存（Ctrl / ⌘ + S）">保存</button>
       </div>
     </form>
   </div>
@@ -113,14 +107,9 @@
 
 </main>
 
-
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/admin-edit.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/admin-auth.js?v=f3054e8"></script>
+<script defer src="/js/marked.umd.js?v=f3054e8"></script>
+<script defer src="/js/admin-edit.js?v=f3054e8"></script>
 </body>
 </html>

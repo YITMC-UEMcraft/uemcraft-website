@@ -1,0 +1,120 @@
+/* 关于、加入、捐赠与错误页。沿用全站字体、主题色和方形组件。 */
+.section[id], .dept-item, .members-wall { scroll-margin-top: calc(var(--header-h) + 12px); }
+.members-toolbar[hidden], .wall-pagination[hidden] { display: none; }
+
+/* 关于我们 */
+#main .about-intro { padding-top: 0; }
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 clamp(.75rem, 3vw, 2rem);
+  padding-block: var(--space-sm);
+  border-bottom: 2px solid var(--c-border);
+  margin-bottom: var(--space-xl);
+  color: var(--c-primary);
+  font-size: var(--fs-sm);
+}
+.about-links a { padding-block: .55rem; }
+.about-links a:hover, a.org-item:hover .org-role { text-decoration: underline; }
+.about-body { align-items: center; margin-bottom: var(--space-xl); }
+.about-lead, .about-desc { margin-bottom: var(--space-md); }
+.about-pillars { margin-bottom: 0; }
+.about-pillar h3 { font-size: var(--fs-base); margin-bottom: var(--space-xs); }
+.about-meta { gap: var(--space-sm) var(--space-md); }
+#timelineList { max-width: 40rem; margin-inline: auto; overflow-wrap: anywhere; }
+.timeline-item:last-child { padding-bottom: 0; }
+
+.org-tree { gap: 0; }
+.org-connector { height: var(--space-lg); }
+.org-branch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 44rem);
+  gap: clamp(.5rem, 2vw, 1.5rem);
+  align-items: stretch;
+}
+.org-branch > .org-item { min-width: 0; padding: var(--space-md) var(--space-xs); text-wrap: balance; }
+.org-name > span, .org-subtitle > span { white-space: nowrap; }
+a.org-item:hover { border-color: var(--c-primary); }
+.dept-item-desc { text-align: left; }
+.member-avatar { image-rendering: pixelated; }
+.member-tag, .member-tagfilter-btn, .member-row-bio { overflow-wrap: anywhere; }
+.member-tagfilter-btn { min-height: 38px; }
+.member-tagfilter-btn.is-active, .org-root { background: var(--c-primary-dark); }
+#membersPager { flex-wrap: wrap; gap: var(--space-sm); }
+#membersPager button:disabled { cursor: default; opacity: .5; }
+
+/* 加入我们 */
+#contact .container { max-width: 1024px; }
+#contact .grid-3 { gap: var(--space-md); }
+.contact-card { align-items: center; padding: var(--space-md); }
+.contact-card .cc-icon { background: var(--c-primary-dark); }
+.cc-icon .iconfont { font-size: 1.5rem; }
+.join-group { flex-wrap: wrap; border-left: 4px solid var(--c-primary); margin-bottom: var(--space-md); }
+#groupNumber { font-size: var(--fs-lg); color: var(--c-primary); user-select: all; }
+.join-actions { display: flex; margin-left: auto; gap: var(--space-sm); }
+#copyGroup { min-width: 7rem; }
+.join-faq { max-width: 48rem; margin-inline: auto; }
+.faq-q { list-style: none; outline-offset: -3px; }
+.faq-q::-webkit-details-marker { display: none; }
+.faq-item[open] .faq-q::after { content: '−'; }
+@media (prefers-reduced-motion: no-preference) {
+  .faq-item::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .25s ease, content-visibility .25s allow-discrete;
+  }
+  .faq-item[open]::details-content { grid-template-rows: 1fr; }
+}
+.faq-a { max-height: none; }
+.faq-a p { padding-bottom: var(--space-md); }
+
+/* 捐赠名单 */
+.donors-page .container { max-width: 1024px; }
+.donor-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-md); }
+.donor-toolbar h2 { font-size: var(--fs-h3); }
+#donorYear { width: auto; }
+.donor-chip { max-width: 100%; overflow-wrap: anywhere; }
+.donor-month-count { color: var(--c-primary); }
+.donor-month:last-child { margin-bottom: 0; }
+.donors-page .highlight-banner { padding: clamp(1.5rem, 4vw, 3rem); background-color: var(--c-primary-dark); }
+
+/* 403 / 404 */
+.error-page > div { padding: var(--space-2xl) var(--space-md); }
+.error-page h1 { position: relative; z-index: 1; margin-block: var(--space-md); font-size: var(--fs-h2); }
+.error-page p { text-wrap: balance; }
+.error-actions { position: relative; z-index: 1; display: flex; justify-content: center; gap: var(--space-md); flex-wrap: wrap; margin-top: var(--space-md); }
+
+@media (max-width: 991px) {
+  .about-visual { max-width: 112px; }
+  .about-body { gap: var(--space-md); }
+  .about-meta-sep { display: none; }
+  .about-meta { justify-content: space-around; }
+}
+@media (max-width: 768px) {
+  .dept-item { display: grid; grid-template-columns: 56px 1fr; column-gap: var(--space-md); text-align: left; }
+  .dept-item-icon { grid-row: span 2; align-self: start; height: 56px; margin: 0; }
+  .dept-item-desc { max-width: none; }
+  .member-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg) var(--space-md); }
+  .member-avatar { width: 64px; height: 64px; margin-bottom: var(--space-sm); }
+  .donor-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); }
+  .donor-stats .stat-card { padding: var(--space-md) 2px; }
+  .donor-stats .stat-num { font-size: 1.65rem; overflow-wrap: anywhere; }
+  .donor-stats .stat-label { font-size: var(--fs-xs); --cjk-letter-spacing: 0; text-wrap: balance; }
+  .error-page .d404-block { display: none; }
+}
+@media (max-width: 540px) {
+  .about-links { margin-bottom: var(--space-md); }
+  .about-meta { gap: var(--space-xs); }
+  .about-meta-item { display: grid; justify-items: center; }
+  .org-item .org-name { font-size: var(--fs-xs); }
+  .join-actions { width: 100%; }
+  .join-actions .btn { flex: 1; }
+  .faq-q, .faq-a { padding-inline: var(--space-md); }
+  .error-page p { font-size: var(--fs-base); }
+  .error-actions .btn { padding-inline: var(--space-md); }
+}
+@media (max-width: 420px) {
+  .about-links a { flex: 0 0 28%; text-align: center; }
+}

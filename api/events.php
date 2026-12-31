@@ -9,7 +9,7 @@
  *   GET  ?action=detail&slug=xxx
  *
  * 管理接口（需管理员会话，权限节点：events）：
- *   GET  ?action=admin_list&page=1&limit=20&status=all|upcoming|ongoing|past
+ *   GET  ?action=admin_list&summary=1&page=1&limit=20&status=all|upcoming|ongoing|past&q=关键词
  *   POST ?action=create
  *   POST ?action=update
  *   POST ?action=delete
@@ -131,12 +131,17 @@ try {
             $where = 'WHERE status = :status';
             $params[':status'] = $status;
         }
+        adminListSearch($_GET['q'] ?? '', ['title', 'slug', 'date_label', 'date_start', 'excerpt'], $where, $params);
 
         $totalStmt = $db->prepare("SELECT COUNT(*) FROM events $where");
         $totalStmt->execute($params);
         $total = (int) $totalStmt->fetchColumn();
 
-        $stmt = $db->prepare("SELECT * FROM events $where ORDER BY is_featured DESC, sort_order ASC, date_start DESC LIMIT :limit OFFSET :offset");
+        // 后台列表仅请求摘要。未指定 summary 的调用方继续收到完整记录。
+        $columns = ($_GET['summary'] ?? '') === '1'
+            ? 'id, title, slug, excerpt, cover, date_label, date_start, status, is_featured, sort_order, created_at, updated_at'
+            : '*';
+        $stmt = $db->prepare("SELECT $columns FROM events $where ORDER BY is_featured DESC, sort_order ASC, date_start DESC, id DESC LIMIT :limit OFFSET :offset");
         foreach ($params as $k => $v) {
             $stmt->bindValue($k, $v);
         }

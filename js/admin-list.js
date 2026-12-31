@@ -1,782 +1,597 @@
-/* ============================================================
-   admin-list.js — 管理后台列表页（新闻/活动/作品/捐赠/服务器/图片）
-   依赖：admin-auth.js（UEMAdminAuth）
-   由 admin/*.html 中的列表页加载。
-   ============================================================ */
+/* /admin/ 内容列表和图片管理。筛选、分页与操作均在节点鉴权后初始化。 */
 (function () {
   'use strict';
 
-  var Auth = window.UEMAdminAuth;
-  if (!Auth) return;
+  const Auth = window.UEMAdminAuth;
+  const esc = Auth.escapeHtml;
+  const byId = id => document.getElementById(id);
+  const search = byId('listSearch');
+  const url = new URL(location.href);
+  const nodes = {
+    news: '新闻', events: '活动', works: '作品', docs: '文档',
+    donations: '捐赠记录', servers: '服务器', images: '图片'
+  };
+  const node = byId('imagesGrid') ? 'images' : Object.keys(nodes).find(key => byId(key + 'List'));
+  if (!node || !search) return;
+  const list = byId(node === 'images' ? 'imagesGrid' : node + 'List');
+  const endpoint = '/api/' + node + '.php?action=';
+  const total = byId('totalCount');
+  let pendingLoad;
 
-  // 跳过登录页和仪表盘（由各自模块处理）
-  if (document.getElementById('loginForm')) return;
-  if (document.querySelector('.admin-dashboard-list') && !document.getElementById('newsList')) return;
+  Auth.requireAuth(node).then(() => {
+    search.value = (url.searchParams.get('q') || history.state?.listQuery || '').slice(0, search.maxLength);
+    if (node === 'images') initImages();
+    else initList();
+  }, () => { /* 外壳负责登录跳转与会话错误提示 */ });
 
-  // 当前页面所属的权限节点（与 api/common.php 的 ADMIN_PERMISSION_NODES 对应）
-  var pageNode = document.getElementById('newsList') ? 'news'
-    : document.getElementById('eventsList') ? 'events'
-    : document.getElementById('worksList') ? 'works'
-    : document.getElementById('donationsList') ? 'donations'
-    : document.getElementById('docsList') ? 'docs'
-    : document.getElementById('serversList') ? 'servers'
-    : document.getElementById('imagesGrid') ? 'images'
-    : null;
-
-  // 需要认证（登录 + 管理员角色 + 模块节点）
-  Auth.requireAuth(pageNode).then(function () {
-    if (document.getElementById('newsList')) initNewsList();
-    else if (document.getElementById('eventsList')) initEventsList();
-    else if (document.getElementById('worksList')) initWorksList();
-    else if (document.getElementById('donationsList')) initDonationsList();
-    else if (document.getElementById('docsList')) initDocsList();
-    else if (document.getElementById('serversList')) initServersList();
-    else if (document.getElementById('imagesGrid')) initImagesPage();
-  }).catch(function () {});
-
-  // 退出按钮由 components-admin.js（外壳）统一绑定
-
-  // ============================================================
-  //  视图切换（网格/列表）
-  // ============================================================
-  function setupViewToggle(listEl) {
-    var toggleEl = document.querySelector('.view-toggle');
-    if (!toggleEl || !listEl) return;
-
-    var btns = toggleEl.querySelectorAll('.view-toggle-btn');
-    var saved = localStorage.getItem('uemcraft-admin-view') || 'list';
-
-    function apply(mode) {
-      btns.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-view') === mode); });
-      listEl.classList.toggle('admin-list-grid', mode === 'grid');
-      localStorage.setItem('uemcraft-admin-view', mode);
-    }
-
-    btns.forEach(function (btn) {
-      btn.addEventListener('click', function () { apply(btn.getAttribute('data-view')); });
+  // 同时更新筛选和分页，浏览器从编辑页返回时能还原列表。
+  function remember(filters) {
+    Object.keys(filters).forEach(key => {
+      if (filters[key]) url.searchParams.set(key, filters[key]);
+      else url.searchParams.delete(key);
     });
-
-    apply(saved);
+    const query = search.value.trim();
+    // 捐赠昵称与服务器地址不出现在地址栏。
+    if (query && node !== 'donations' && node !== 'servers') url.searchParams.set('q', query);
+    else url.searchParams.delete('q');
+    history.replaceState(Object.assign({}, history.state, { listQuery: query }), '', url);
   }
 
-  // ============================================================
-  //  新闻列表
-  // ============================================================
-  function initNewsList() {
-    var currentStatus = 'all', currentPage = 1, limit = 20;
-    var listEl = document.getElementById('newsList');
-    var totalEl = document.getElementById('totalCount');
-    var pagEl = document.getElementById('pagination');
-    var prevBtn = document.getElementById('prevPage');
-    var nextBtn = document.getElementById('nextPage');
-    var infoEl = document.getElementById('pageInfo');
-
-    function load() {
-      var url = '../api/news.php?action=admin_list&page=' + currentPage + '&limit=' + limit;
-      if (currentStatus !== 'all') url += '&status=' + currentStatus;
-      listEl.innerHTML = '<div class="wall-loading">正在加载…</div>';
-
-      Auth.api(url).then(function (json) {
-        if (!json.success) { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; return; }
-        totalEl.textContent = json.total;
-        var items = json.data || [];
-        if (items.length === 0) {
-          listEl.innerHTML = '<div class="wall-empty">暂无新闻</div>';
-          pagEl.style.display = 'none';
-          return;
-        }
-        listEl.innerHTML = items.map(renderCard).join('');
-        bindActions(listEl);
-        updatePagination(json.page, json.pages, json.total);
-      }).catch(function () { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; });
-    }
-
-    function renderCard(item) {
-      var tags = (item.tags || []).map(function (t) { return '<span class="admin-badge">' + Auth.escapeHtml(t) + '</span>'; }).join(' ');
-      var sc = item.status === 'published' ? 'is-approved' : 'is-hidden';
-      var sl = item.status === 'published' ? '已发布' : '草稿';
-      var thumb = item.cover || '';
-      var pinBadge = item.is_pinned ? '<span class="admin-badge is-approved">置顶</span>' : '';
-      return '<article class="admin-card' + (item.status === 'draft' ? ' is-hidden' : '') + '" data-id="' + item.id + '">'
-        + (thumb ? '<div class="admin-card-thumb"><img src="' + Auth.escapeHtml(thumb) + '" alt="" loading="lazy"></div>' : '')
-        + '<div class="admin-card-info"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + '</span>'
-        + '<div class="admin-card-title-row">' + pinBadge + '<span class="admin-badge ' + sc + '">' + sl + '</span>'
-        + '<span class="admin-card-date">' + Auth.escapeHtml(item.date) + '</span></div></div>'
-        + '<div class="admin-card-header"><div class="admin-card-meta"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + '</span>'
-        + pinBadge + '<span class="admin-badge ' + sc + '">' + sl + '</span><time class="wall-card-time">' + Auth.escapeHtml(item.date) + '</time> ' + tags + '</div>'
-        + '<div class="admin-card-actions">'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle-pinned" data-id="' + item.id + '" data-pinned="' + item.is_pinned + '">' + (item.is_pinned ? '取消置顶' : '置顶') + '</button>'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle" data-id="' + item.id + '" data-status="' + item.status + '">' + (item.status === 'published' ? '设为草稿' : '发布') + '</button>'
-        + '<a href="news-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></div>'
-        + '<div class="admin-card-body"><p class="text-muted">' + Auth.escapeHtml(item.excerpt || '无摘要') + '</p>'
-        + '<small class="text-muted">slug: ' + Auth.escapeHtml(item.slug) + '<span class="admin-meta-sep" aria-hidden="true"></span>作者: ' + Auth.escapeHtml(item.author || '未知') + '</small></div>'
-        + '<div class="admin-card-actions admin-card-actions--grid">'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle-pinned" data-id="' + item.id + '" data-pinned="' + item.is_pinned + '">' + (item.is_pinned ? '取消置顶' : '置顶') + '</button>'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle" data-id="' + item.id + '" data-status="' + item.status + '">' + (item.status === 'published' ? '草稿' : '发布') + '</button>'
-        + '<a href="news-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></article>';
-    }
-
-    function bindActions(container) {
-      container.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-action]');
-        if (!btn) return;
-        var action = btn.getAttribute('data-action'), id = btn.getAttribute('data-id');
-        if (action === 'toggle-pinned') {
-          var np = btn.getAttribute('data-pinned') === '1' ? 0 : 1;
-          Auth.api('../api/news.php?action=update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(id), is_pinned: np }) })
-            .then(function (json) { if (json.success) load(); else alert('操作失败：' + (json.error || '未知错误')); });
-        }
-        if (action === 'toggle') {
-          var ns = btn.getAttribute('data-status') === 'published' ? 'draft' : 'published';
-          Auth.api('../api/news.php?action=update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(id), status: ns }) })
-            .then(function (json) { if (json.success) load(); else alert('操作失败：' + (json.error || '未知错误')); });
-        }
-        if (action === 'delete') {
-          if (!confirm('确定要删除这篇新闻吗？此操作不可撤销。')) return;
-          Auth.api('../api/news.php?action=delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(id) }) })
-            .then(function (json) { if (json.success) load(); else alert('删除失败：' + (json.error || '未知错误')); });
-        }
-      });
-    }
-
-    var tabs = document.querySelectorAll('.admin-tab');
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        tabs.forEach(function (t) { t.classList.remove('is-active'); });
-        tab.classList.add('is-active');
-        currentStatus = tab.getAttribute('data-status');
-        currentPage = 1;
-        load();
-      });
+  function select(buttons, key, value) {
+    buttons.forEach(btn => {
+      const active = btn.dataset[key] === value;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.toggle('is-active', active);
     });
-
-    function updatePagination(page, pages, total) {
-      if (pages <= 1) { pagEl.style.display = 'none'; return; }
-      pagEl.style.display = 'flex';
-      prevBtn.disabled = page <= 1;
-      nextBtn.disabled = page >= pages;
-      infoEl.textContent = page + ' / ' + pages + '（共 ' + total + ' 条）';
-    }
-    prevBtn.addEventListener('click', function () { currentPage--; load(); });
-    nextBtn.addEventListener('click', function () { currentPage++; load(); });
-
-    setupViewToggle(listEl);
-    load();
   }
 
-  // ============================================================
-  //  活动列表
-  // ============================================================
-  function initEventsList() {
-    var currentStatus = 'all', currentPage = 1, limit = 20;
-    var listEl = document.getElementById('eventsList');
-    var totalEl = document.getElementById('totalCount');
-    var pagEl = document.getElementById('pagination');
-    var prevBtn = document.getElementById('prevPage');
-    var nextBtn = document.getElementById('nextPage');
-    var infoEl = document.getElementById('pageInfo');
-
-    function load() {
-      var url = '../api/events.php?action=admin_list&page=' + currentPage + '&limit=' + limit;
-      if (currentStatus !== 'all') url += '&status=' + currentStatus;
-      listEl.innerHTML = '<div class="wall-loading">正在加载…</div>';
-
-      Auth.api(url).then(function (json) {
-        if (!json.success) { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; return; }
-        totalEl.textContent = json.total;
-        var items = json.data || [];
-        if (items.length === 0) { listEl.innerHTML = '<div class="wall-empty">暂无活动</div>'; pagEl.style.display = 'none'; return; }
-        listEl.innerHTML = items.map(renderCard).join('');
-        bindActions(listEl);
-        updatePagination(json.page, json.pages, json.total);
-      }).catch(function () { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; });
-    }
-
-    function renderCard(item) {
-      var sm = { upcoming: '即将开始', ongoing: '进行中', past: '已结束' };
-      var scm = { upcoming: 'status-upcoming', ongoing: 'status-ongoing', past: 'status-past' };
-      var sl = sm[item.status] || item.status, sc = scm[item.status] || '';
-      var thumb = item.cover || '';
-      var featBadge = item.is_featured ? '<span class="admin-badge is-approved">精选</span>' : '';
-      return '<article class="admin-card" data-id="' + item.id + '">'
-        + (thumb ? '<div class="admin-card-thumb"><img src="' + Auth.escapeHtml(thumb) + '" alt="" loading="lazy"></div>' : '')
-        + '<div class="admin-card-info"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + '</span>'
-        + '<div class="admin-card-title-row">' + featBadge + '<span class="admin-badge ' + sc + '">' + sl + '</span>'
-        + '<span class="admin-card-date">' + Auth.escapeHtml(item.date_label || item.date_start || '') + '</span></div></div>'
-        + '<div class="admin-card-header"><div class="admin-card-meta"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + '</span>'
-        + featBadge + '<span class="admin-badge ' + sc + '">' + sl + '</span><time class="wall-card-time">' + Auth.escapeHtml(item.date_label || item.date_start || '') + '</time></div>'
-        + '<div class="admin-card-actions">'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle-featured" data-id="' + item.id + '" data-featured="' + item.is_featured + '">' + (item.is_featured ? '取消精选' : '精选') + '</button>'
-        + '<a href="events-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></div>'
-        + '<div class="admin-card-body"><p class="text-muted">' + Auth.escapeHtml(item.excerpt || '无摘要') + '</p>'
-        + '<small class="text-muted">slug: ' + Auth.escapeHtml(item.slug) + '<span class="admin-meta-sep" aria-hidden="true"></span>排序: ' + item.sort_order + '</small></div>'
-        + '<div class="admin-card-actions admin-card-actions--grid">'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle-featured" data-id="' + item.id + '" data-featured="' + item.is_featured + '">' + (item.is_featured ? '取消精选' : '精选') + '</button>'
-        + '<a href="events-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></article>';
-    }
-
-    function bindActions(container) {
-      container.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-action]');
-        if (!btn) return;
-        var action = btn.getAttribute('data-action'), id = btn.getAttribute('data-id');
-        if (action === 'toggle-featured') {
-          var nf = btn.getAttribute('data-featured') === '1' ? 0 : 1;
-          Auth.api('../api/events.php?action=update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(id), is_featured: nf }) })
-            .then(function (json) { if (json.success) load(); else alert('操作失败：' + (json.error || '未知错误')); });
-        }
-        if (action === 'delete') {
-          if (!confirm('确定要删除这个活动吗？此操作不可撤销。')) return;
-          Auth.api('../api/events.php?action=delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(id) }) })
-            .then(function (json) { if (json.success) load(); else alert('删除失败：' + (json.error || '未知错误')); });
-        }
-      });
-    }
-
-    var tabs = document.querySelectorAll('.admin-tab');
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        tabs.forEach(function (t) { t.classList.remove('is-active'); });
-        tab.classList.add('is-active');
-        currentStatus = tab.getAttribute('data-status');
-        currentPage = 1;
-        load();
-      });
-    });
-
-    function updatePagination(page, pages, total) {
-      if (pages <= 1) { pagEl.style.display = 'none'; return; }
-      pagEl.style.display = 'flex';
-      prevBtn.disabled = page <= 1; nextBtn.disabled = page >= pages;
-      infoEl.textContent = page + ' / ' + pages + '（共 ' + total + ' 条）';
-    }
-    prevBtn.addEventListener('click', function () { currentPage--; load(); });
-    nextBtn.addEventListener('click', function () { currentPage++; load(); });
-
-    setupViewToggle(listEl);
-    load();
+  function message(text, action, label) {
+    list.innerHTML = '<div class="list-message" role="status">' + esc(text)
+      + (action ? '<button class="btn btn-ghost btn-sm" data-action="' + action + '">' + label + '</button>' : '')
+      + '</div>';
   }
 
-  // ============================================================
-  //  作品列表
-  // ============================================================
-  function initWorksList() {
-    var currentStatus = 'all', currentPage = 1, limit = 20;
-    var listEl = document.getElementById('worksList');
-    var totalEl = document.getElementById('totalCount');
-    var pagEl = document.getElementById('pagination');
-    var prevBtn = document.getElementById('prevPage');
-    var nextBtn = document.getElementById('nextPage');
-    var infoEl = document.getElementById('pageInfo');
-
-    function load() {
-      var url = '../api/works.php?action=admin_list&page=' + currentPage + '&limit=' + limit;
-      if (currentStatus !== 'all') url += '&status=' + currentStatus;
-      listEl.innerHTML = '<div class="wall-loading">正在加载…</div>';
-
-      Auth.api(url).then(function (json) {
-        if (!json.success) { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; return; }
-        totalEl.textContent = json.total;
-        var items = json.data || [];
-        if (items.length === 0) { listEl.innerHTML = '<div class="wall-empty">暂无作品</div>'; pagEl.style.display = 'none'; return; }
-        listEl.innerHTML = items.map(renderCard).join('');
-        bindActions(listEl);
-        updatePagination(json.page, json.pages, json.total);
-      }).catch(function () { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; });
+  function checked(json) {
+    if (!json.success) {
+      const error = new Error([json.error, json.message].filter(Boolean).join('。') || '请求失败');
+      if (Array.isArray(json.refs)) error.references = json;
+      throw error;
     }
-
-    function renderCard(item) {
-      var sm = { published: '已发布', draft: '草稿' }, scm = { published: 'is-approved', draft: 'is-hidden' };
-      var sl = sm[item.status] || item.status, sc = scm[item.status] || '';
-      var thumb = item.cover || item.image || '';
-      return '<article class="admin-card" data-id="' + item.id + '">'
-        + (thumb ? '<div class="admin-card-thumb"><img src="' + Auth.escapeHtml(thumb) + '" alt="" loading="lazy"></div>' : '')
-        + '<div class="admin-card-info"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + '</span>'
-        + '<div class="admin-card-title-row"><span class="admin-badge ' + sc + '">' + sl + '</span>'
-        + (item.category ? '<span class="admin-badge">' + Auth.escapeHtml(item.category) + '</span>' : '') + '</div></div>'
-        + '<div class="admin-card-header"><div class="admin-card-meta"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + '</span>'
-        + '<span class="admin-badge ' + sc + '">' + sl + '</span>' + (item.category ? '<span class="admin-badge">' + Auth.escapeHtml(item.category) + '</span>' : '') + '</div>'
-        + '<div class="admin-card-actions"><a href="gallery-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></div>'
-        + '<div class="admin-card-body"><p class="text-muted">' + Auth.escapeHtml(item.description || '无描述') + '</p>'
-        + '<small class="text-muted">slug: ' + Auth.escapeHtml(item.slug) + '<span class="admin-meta-sep" aria-hidden="true"></span>排序: ' + item.sort_order + '</small></div>'
-        + '<div class="admin-card-actions admin-card-actions--grid"><a href="gallery-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></article>';
-    }
-
-    function bindActions(container) {
-      container.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-action]');
-        if (!btn) return;
-        if (btn.getAttribute('data-action') === 'delete') {
-          if (!confirm('确定要删除这个作品吗？此操作不可撤销。')) return;
-          Auth.api('../api/works.php?action=delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(btn.getAttribute('data-id')) }) })
-            .then(function (json) { if (json.success) load(); else alert('删除失败：' + (json.error || '未知错误')); });
-        }
-      });
-    }
-
-    var tabs = document.querySelectorAll('.admin-tab');
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        tabs.forEach(function (t) { t.classList.remove('is-active'); });
-        tab.classList.add('is-active');
-        currentStatus = tab.getAttribute('data-status');
-        currentPage = 1;
-        load();
-      });
-    });
-
-    function updatePagination(page, pages, total) {
-      if (pages <= 1) { pagEl.style.display = 'none'; return; }
-      pagEl.style.display = 'flex';
-      prevBtn.disabled = page <= 1; nextBtn.disabled = page >= pages;
-      infoEl.textContent = page + ' / ' + pages + '（共 ' + total + ' 条）';
-    }
-    prevBtn.addEventListener('click', function () { currentPage--; load(); });
-    nextBtn.addEventListener('click', function () { currentPage++; load(); });
-
-    setupViewToggle(listEl);
-    load();
+    return json;
   }
 
-  // ============================================================
-  //  捐赠记录列表
-  // ============================================================
-  function initDonationsList() {
-    var currentPage = 1, limit = 20;
-    var listEl = document.getElementById('donationsList');
-    var totalEl = document.getElementById('totalCount');
-    var pagEl = document.getElementById('pagination');
-    var prevBtn = document.getElementById('prevPage');
-    var nextBtn = document.getElementById('nextPage');
-    var infoEl = document.getElementById('pageInfo');
-
-    function load() {
-      var url = '../api/donations.php?action=admin_list&page=' + currentPage + '&limit=' + limit;
-      listEl.innerHTML = '<div class="wall-loading">正在加载…</div>';
-
-      Auth.api(url).then(function (json) {
-        if (!json.success) { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; return; }
-        totalEl.textContent = json.total;
-        var items = json.data || [];
-        if (items.length === 0) { listEl.innerHTML = '<div class="wall-empty">暂无捐赠记录</div>'; pagEl.style.display = 'none'; return; }
-        listEl.innerHTML = items.map(renderCard).join('');
-        bindActions(listEl);
-        updatePagination(json.page, json.pages, json.total);
-      }).catch(function () { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; });
-    }
-
-    function renderCard(item) {
-      var d = new Date(item.created_at * 1000);
-      var dateStr = d.getFullYear() + '-' + Auth.pad(d.getMonth() + 1) + '-' + Auth.pad(d.getDate())
-                  + ' ' + Auth.pad(d.getHours()) + ':' + Auth.pad(d.getMinutes());
-      return '<article class="admin-card" data-id="' + item.id + '">'
-        + '<div class="admin-card-info"><span class="admin-card-name">' + Auth.escapeHtml(item.donor_name) + '</span>'
-        + '<div class="admin-card-title-row"><span class="admin-badge">' + Auth.escapeHtml(item.month) + '</span>'
-        + '<span class="admin-badge is-approved">' + Auth.escapeHtml(String(item.amount)) + ' 元</span></div></div>'
-        + '<div class="admin-card-header"><div class="admin-card-meta"><span class="admin-card-name">' + Auth.escapeHtml(item.donor_name) + '</span>'
-        + '<span class="admin-badge">' + Auth.escapeHtml(item.month) + '</span>'
-        + '<span class="admin-badge is-approved">' + Auth.escapeHtml(String(item.amount)) + ' 元</span></div>'
-        + '<div class="admin-card-actions"><a href="donations-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></div>'
-        + '<div class="admin-card-body"><small class="text-muted">创建于 ' + Auth.escapeHtml(dateStr) + '</small></div>'
-        + '<div class="admin-card-actions admin-card-actions--grid"><a href="donations-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></article>';
-    }
-
-    function bindActions(container) {
-      container.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-action]');
-        if (!btn) return;
-        if (btn.getAttribute('data-action') === 'delete') {
-          if (!confirm('确定要删除这条捐赠记录吗？此操作不可撤销。')) return;
-          Auth.api('../api/donations.php?action=delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(btn.getAttribute('data-id')) }) })
-            .then(function (json) { if (json.success) load(); else alert('删除失败：' + (json.error || '未知错误')); });
-        }
-      });
-    }
-
-    function updatePagination(page, pages, total) {
-      if (pages <= 1) { pagEl.style.display = 'none'; return; }
-      pagEl.style.display = 'flex';
-      prevBtn.disabled = page <= 1; nextBtn.disabled = page >= pages;
-      infoEl.textContent = page + ' / ' + pages + '（共 ' + total + ' 条）';
-    }
-    prevBtn.addEventListener('click', function () { currentPage--; load(); });
-    nextBtn.addEventListener('click', function () { currentPage++; load(); });
-
-    setupViewToggle(listEl);
-    load();
-  }
-
-  // ============================================================
-  //  文档列表
-  // ============================================================
-  function initDocsList() {
-    var currentStatus = 'all', currentPage = 1, limit = 50;
-    var listEl = document.getElementById('docsList');
-    var totalEl = document.getElementById('totalCount');
-    var pagEl = document.getElementById('pagination');
-    var prevBtn = document.getElementById('prevPage');
-    var nextBtn = document.getElementById('nextPage');
-    var infoEl = document.getElementById('pageInfo');
-
-    function load() {
-      var url = '../api/docs.php?action=admin_list&page=' + currentPage + '&limit=' + limit;
-      if (currentStatus !== 'all') url += '&status=' + currentStatus;
-      listEl.innerHTML = '<div class="wall-loading">正在加载…</div>';
-
-      Auth.api(url).then(function (json) {
-        if (!json.success) { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; return; }
-        totalEl.textContent = json.total;
-        var items = json.data || [];
-        if (items.length === 0) {
-          listEl.innerHTML = '<div class="wall-empty">暂无文档</div>';
-          pagEl.style.display = 'none';
-          return;
-        }
-        listEl.innerHTML = items.map(renderCard).join('');
-        bindActions(listEl);
-        updatePagination(json.page, json.pages, json.total);
-      }).catch(function () { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; });
-    }
-
-    function renderCard(item) {
-      var sm = { published: '已发布', draft: '草稿' };
-      var scm = { published: 'is-approved', draft: 'is-hidden' };
-      var sl = sm[item.status] || item.status, sc = scm[item.status] || '';
-      var tagsBadge = (item.required_tags && item.required_tags.length)
-        ? '<span class="admin-badge is-restricted">内部</span>' : '';
-      return '<article class="admin-card" data-id="' + item.id + '">'
-        + '<div class="admin-card-info"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + tagsBadge + '</span>'
-        + '<div class="admin-card-title-row">'
-        + (item.category ? '<span class="admin-badge">' + Auth.escapeHtml(item.category) + '</span>' : '')
-        + '<span class="admin-badge ' + sc + '">' + sl + '</span>'
-        + '<span class="admin-card-date">排序: ' + item.sort_order + '</span></div></div>'
-        + '<div class="admin-card-header"><div class="admin-card-meta"><span class="admin-card-name">' + Auth.escapeHtml(item.title) + '</span>'
-        + (item.category ? '<span class="admin-badge">' + Auth.escapeHtml(item.category) + '</span>' : '')
-        + '<span class="admin-badge ' + sc + '">' + sl + '</span></div>'
-        + '<div class="admin-card-actions">'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle" data-id="' + item.id + '" data-status="' + item.status + '">' + (item.status === 'published' ? '设为草稿' : '发布') + '</button>'
-        + '<a href="docs-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></div>'
-        + '<div class="admin-card-body"><small class="text-muted">slug: ' + Auth.escapeHtml(item.slug) + '<span class="admin-meta-sep" aria-hidden="true"></span>排序: ' + item.sort_order + '</small></div>'
-        + '<div class="admin-card-actions admin-card-actions--grid">'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle" data-id="' + item.id + '" data-status="' + item.status + '">' + (item.status === 'published' ? '草稿' : '发布') + '</button>'
-        + '<a href="docs-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></article>';
-    }
-
-    function bindActions(container) {
-      container.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-action]');
-        if (!btn) return;
-        var action = btn.getAttribute('data-action'), id = btn.getAttribute('data-id');
-        if (action === 'toggle') {
-          var ns = btn.getAttribute('data-status') === 'published' ? 'draft' : 'published';
-          Auth.api('../api/docs.php?action=update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(id), status: ns }) })
-            .then(function (json) { if (json.success) load(); else alert('操作失败：' + (json.error || '未知错误')); });
-        }
-        if (action === 'delete') {
-          if (!confirm('确定要删除这篇文档吗？此操作不可撤销。')) return;
-          Auth.api('../api/docs.php?action=delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(id) }) })
-            .then(function (json) { if (json.success) load(); else alert('删除失败：' + (json.error || '未知错误')); });
-        }
-      });
-    }
-
-    var tabs = document.querySelectorAll('.admin-tab');
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        tabs.forEach(function (t) { t.classList.remove('is-active'); });
-        tab.classList.add('is-active');
-        currentStatus = tab.getAttribute('data-status');
-        currentPage = 1;
-        load();
-      });
-    });
-
-    function updatePagination(page, pages, total) {
-      if (pages <= 1) { pagEl.style.display = 'none'; return; }
-      pagEl.style.display = 'flex';
-      prevBtn.disabled = page <= 1;
-      nextBtn.disabled = page >= pages;
-      infoEl.textContent = page + ' / ' + pages + '（共 ' + total + ' 条）';
-    }
-    prevBtn.addEventListener('click', function () { currentPage--; load(); });
-    nextBtn.addEventListener('click', function () { currentPage++; load(); });
-
-    load();
-  }
-
-  // ============================================================
-  //  服务器列表
-  // ============================================================
-  function initServersList() {
-    var currentPage = 1, limit = 20;
-    var listEl = document.getElementById('serversList');
-    var totalEl = document.getElementById('totalCount');
-    var pagEl = document.getElementById('pagination');
-    var prevBtn = document.getElementById('prevPage');
-    var nextBtn = document.getElementById('nextPage');
-    var infoEl = document.getElementById('pageInfo');
-
-    function load() {
-      listEl.innerHTML = '<div class="wall-loading">正在加载…</div>';
-      Auth.api('../api/servers.php?action=admin_list&page=' + currentPage + '&limit=' + limit).then(function (json) {
-        if (!json.success) { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; return; }
-        totalEl.textContent = json.total;
-        var items = json.data || [];
-        if (items.length === 0) { listEl.innerHTML = '<div class="wall-empty">暂无服务器，点击上方按钮添加</div>'; if (pagEl) pagEl.style.display = 'none'; return; }
-        listEl.innerHTML = items.map(renderCard).join('');
-        bindActions(listEl);
-        updatePagination(json.page, json.pages, json.total);
-      }).catch(function () { listEl.innerHTML = '<div class="wall-empty">加载失败</div>'; });
-    }
-
-    function renderCard(item) {
-      var addr = Auth.escapeHtml(item.address) + (item.port ? ':' + item.port : '');
-      var el = item.edition === 'bedrock' ? '基岩版' : 'Java 版';
-      var ec = item.edition === 'bedrock' ? 'is-bedrock' : 'is-java';
-      var hideBadge = item.hide_address ? '<span class="admin-badge" style="background:var(--c-accent-4);color:#fff;">地址已隐藏</span>' : '';
-      return '<article class="admin-card" data-id="' + item.id + '">'
-        + '<div class="admin-card-info"><span class="admin-card-name">' + Auth.escapeHtml(item.name) + '</span>'
-        + '<div class="admin-card-title-row">' + (item.is_featured ? '<span class="admin-badge is-approved">置顶</span>' : '')
-        + hideBadge
-        + '<span class="admin-badge admin-badge-edition ' + ec + '">' + el + '</span><span class="admin-card-date">' + addr + '</span></div></div>'
-        + '<div class="admin-card-header"><div class="admin-card-meta"><span class="admin-card-name">' + Auth.escapeHtml(item.name) + '</span>'
-        + (item.is_featured ? '<span class="admin-badge is-approved">置顶</span>' : '')
-        + hideBadge
-        + '<span class="admin-badge admin-badge-edition ' + ec + '">' + el + '</span></div>'
-        + '<div class="admin-card-actions">'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle-featured" data-id="' + item.id + '" data-featured="' + item.is_featured + '">' + (item.is_featured ? '取消置顶' : '置顶') + '</button>'
-        + '<a href="servers-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></div>'
-        + '<div class="admin-card-body"><p class="text-muted"><code>' + addr + '</code></p>'
-        + (item.note ? '<small class="text-muted">' + Auth.escapeHtml(item.note) + '</small>' : '')
-        + '<small class="text-muted">排序: ' + item.sort_order + '</small></div>'
-        + '<div class="admin-card-actions admin-card-actions--grid">'
-        + '<button class="btn btn-ghost btn-sm" data-action="toggle-featured" data-id="' + item.id + '" data-featured="' + item.is_featured + '">' + (item.is_featured ? '取消置顶' : '置顶') + '</button>'
-        + '<a href="servers-edit.html?id=' + item.id + '" class="btn btn-ghost btn-sm">编辑</a>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-id="' + item.id + '">删除</button></div></article>';
-    }
-
-    function bindActions(container) {
-      container.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-action]');
-        if (!btn) return;
-        var action = btn.getAttribute('data-action'), id = btn.getAttribute('data-id');
-        if (action === 'toggle-featured') {
-          var nf = btn.getAttribute('data-featured') === '1' ? 0 : 1;
-          Auth.api('../api/servers.php?action=update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(id), is_featured: nf }) })
-            .then(function (json) { if (json.success) load(); else alert('操作失败：' + (json.error || '未知错误')); });
-        }
-        if (action === 'delete') {
-          if (!confirm('确定要删除这台服务器吗？此操作不可撤销。')) return;
-          Auth.api('../api/servers.php?action=delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: parseInt(id) }) })
-            .then(function (json) { if (json.success) load(); else alert('删除失败：' + (json.error || '未知错误')); });
-        }
-      });
-    }
-
-    function updatePagination(page, pages, total) {
-      if (!pagEl) return;
-      if (pages <= 1) { pagEl.style.display = 'none'; return; }
-      pagEl.style.display = 'flex';
-      prevBtn.disabled = page <= 1; nextBtn.disabled = page >= pages;
-      infoEl.textContent = page + ' / ' + pages + '（共 ' + total + ' 条）';
-    }
-    prevBtn.addEventListener('click', function () { currentPage--; load(); });
-    nextBtn.addEventListener('click', function () { currentPage++; load(); });
-
-    setupViewToggle(listEl);
-    load();
-  }
-
-  // ============================================================
-  //  图片管理
-  // ============================================================
-  function initImagesPage() {
-    var gridEl = document.getElementById('imagesGrid');
-    var totalEl = document.getElementById('totalCount');
-    var uploadZone = document.getElementById('uploadZone');
-    var fileInput = document.getElementById('fileInput');
-    var progressEl = document.getElementById('uploadProgress');
-    var barEl = document.getElementById('uploadBar');
-    var statusEl = document.getElementById('uploadStatus');
-    var refreshBtn = document.getElementById('refreshBtn');
-    var currentFolder = 'news';
-
-    var folderTabs = document.querySelectorAll('#folderTabs .admin-tab');
-    folderTabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        folderTabs.forEach(function (t) { t.classList.remove('is-active'); });
-        tab.classList.add('is-active');
-        currentFolder = tab.getAttribute('data-folder');
-        load();
-      });
-    });
-
-    function load() {
-      gridEl.innerHTML = '<div class="wall-loading">正在加载图片…</div>';
-      Auth.api('../api/images.php?action=list&folder=' + currentFolder).then(function (json) {
-        if (!json.success) { gridEl.innerHTML = '<div class="wall-empty">加载失败</div>'; return; }
-        var items = json.data || [];
-        totalEl.textContent = items.length;
-        if (items.length === 0) { gridEl.innerHTML = '<div class="wall-empty">暂无图片，拖拽或点击上方区域上传</div>'; return; }
-        gridEl.innerHTML = items.map(renderCard).join('');
-      }).catch(function () { gridEl.innerHTML = '<div class="wall-empty">加载失败</div>'; });
-    }
-
-    function renderCard(item) {
-      var sizeKB = Math.round(item.size / 1024);
-      var sizeStr = sizeKB >= 1024 ? (sizeKB / 1024).toFixed(1) + ' MB' : sizeKB + ' KB';
-      var date = new Date(item.mtime * 1000);
-      var dateStr = date.getFullYear() + '-' + Auth.pad(date.getMonth() + 1) + '-' + Auth.pad(date.getDate());
-      return '<div class="admin-image-card" data-name="' + Auth.escapeHtml(item.name) + '" data-folder="' + Auth.escapeHtml(item.folder) + '">'
-        + '<div class="admin-image-thumb"><img src="' + Auth.escapeHtml(item.url) + '" alt="' + Auth.escapeHtml(item.name) + '" loading="lazy"></div>'
-        + '<div class="admin-image-info"><span class="admin-image-name" title="' + Auth.escapeHtml(item.name) + '">' + Auth.escapeHtml(item.name) + '</span>'
-        + '<span class="text-muted">' + sizeStr + '<span class="admin-meta-sep" aria-hidden="true"></span>' + dateStr + '</span></div>'
-        + '<div class="admin-image-actions">'
-        + '<button class="btn btn-ghost btn-sm" data-action="copy-path" data-path="' + Auth.escapeHtml(item.url) + '">复制路径</button>'
-        + '<button class="btn btn-ghost btn-sm" data-action="rename" data-name="' + Auth.escapeHtml(item.name) + '">重命名</button>'
-        + '<button class="btn btn-ghost btn-sm admin-btn-danger" data-action="delete" data-name="' + Auth.escapeHtml(item.name) + '">删除</button></div></div>';
-    }
-
-    // 事件委托
-    gridEl.addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-action]');
-      if (!btn) return;
-      var action = btn.getAttribute('data-action');
-
-      if (action === 'copy-path') {
-        var path = btn.getAttribute('data-path');
-        (window.UEMUtils ? window.UEMUtils.copyText(path) : navigator.clipboard.writeText(path)).then(function () {
-          btn.textContent = '已复制';
-          setTimeout(function () { btn.textContent = '复制路径'; }, 2000);
-        });
-        return;
+  // 仅允许最后一次加载更新当前视图。写操作单独提交，不随搜索取消。
+  async function requestList(query) {
+    if (pendingLoad) pendingLoad.abort();
+    const controller = pendingLoad = new AbortController();
+    list.setAttribute('aria-busy', 'true');
+    total.textContent = '—';
+    if (!list.children.length || list.querySelector('.wall-loading, .list-message')) message('正在加载…');
+    try {
+      const result = checked(await Auth.api(endpoint + query, { signal: controller.signal }));
+      if (!Array.isArray(result.data)) throw new Error('服务器未返回列表数据');
+      if (!controller.signal.aborted) return result;
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        message('加载失败，' + err.message, 'retry', '重新加载');
+        if (byId('pagination')) byId('pagination').hidden = true;
       }
+    } finally {
+      if (!controller.signal.aborted) list.removeAttribute('aria-busy');
+    }
+  }
 
+  async function post(action, data) {
+    const options = { method: 'POST', body: data };
+    if (!(data instanceof FormData)) {
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify(data);
+    }
+    return checked(await Auth.api(endpoint + action, options));
+  }
+
+  // 首屏只绑定一次，筛选和翻页后不会重复提交同一操作。
+  function initList() {
+    const tabs = Array.from(document.querySelectorAll('[data-status]'));
+    const views = document.querySelectorAll('.view-toggle-btn');
+    const month = byId('listMonth');
+    const prev = byId('prevPage');
+    const next = byId('nextPage');
+    const pagination = byId('pagination');
+    const limit = node === 'docs' ? 50 : 20;
+    let status = tabs.find(tab => tab.dataset.status === url.searchParams.get('status'))?.dataset.status || 'all';
+    let page = Math.min(1000000, Math.max(1, parseInt(url.searchParams.get('page'), 10) || 1));
+    let typing;
+    let writing = false;
+    Auth.guardChanges(() => false, () => writing);
+
+    function view(mode) {
+      select(views, 'view', mode);
+      list.classList.toggle('admin-list-grid', mode === 'grid');
+    }
+
+    let saved;
+    try { saved = localStorage.getItem('uemcraft-admin-view'); } catch (e) { /* 禁用存储 */ }
+    view(saved === 'grid' ? 'grid' : 'list');
+    views.forEach(btn => btn.addEventListener('click', () => {
+      view(btn.dataset.view);
+      try { localStorage.setItem('uemcraft-admin-view', btn.dataset.view); } catch (e) { /* 仅本页生效 */ }
+    }));
+
+    async function load(scrollToTop) {
+      clearTimeout(typing);
+      const params = new URLSearchParams({ page, limit });
+      if (['news', 'works', 'events'].includes(node)) params.set('summary', '1');
+      if (status !== 'all') params.set('status', status);
+      if (month && month.value) params.set('month', month.value);
+      if (search.value.trim()) params.set('q', search.value.trim());
+      remember({ status: params.get('status'), month: params.get('month'), page: page > 1 ? page : '' });
+      select(tabs, 'status', status);
+      if (month) byId('clearMonth').hidden = !month.value;
+      prev.disabled = next.disabled = true;
+      const json = await requestList('admin_list&' + params);
+      if (!json) return;
+      // 删除或移出状态筛选中的最后一条记录时，回到仍有内容的末页。
+      const pages = Math.max(1, Number(json.pages) || 1);
+      if (page > pages) {
+        page = pages;
+        return load(scrollToTop);
+      }
+      total.textContent = json.total;
+      pagination.hidden = pages === 1;
+      prev.disabled = page <= 1;
+      next.disabled = page >= pages;
+      byId('pageInfo').textContent = page + ' / ' + pages;
+      if (json.data.length) list.innerHTML = json.data.map(renderEntry).join('');
+      else if (status !== 'all' || params.has('month') || params.has('q')) {
+        message('没有符合条件的' + nodes[node], 'reset', '清除筛选');
+      } else message('暂无' + nodes[node] + '，可使用上方按钮新建');
+      if (scrollToTop) {
+        const toolbar = document.querySelector('.list-toolbar');
+        toolbar.scrollIntoView({ block: 'start' });
+        list.querySelector('a')?.focus({ preventScroll: true });
+      }
+    }
+
+    function filter() {
+      page = 1;
+      load();
+    }
+
+    if (month) {
+      const initial = url.searchParams.get('month');
+      if (/^\d{4}-(0[1-9]|1[0-2])$/.test(initial)) month.value = initial;
+      month.addEventListener('change', () => { if (month.reportValidity()) filter(); });
+      byId('clearMonth').addEventListener('click', () => { month.value = ''; filter(); });
+    }
+    tabs.forEach(tab => tab.addEventListener('click', () => {
+      status = tab.dataset.status;
+      filter();
+    }));
+    search.addEventListener('input', event => {
+      clearTimeout(typing);
+      if (!event.isComposing) typing = setTimeout(filter, 300);
+    });
+    search.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing) filter();
+    });
+    prev.addEventListener('click', () => { page--; load(true); });
+    next.addEventListener('click', () => { page++; load(true); });
+
+    list.addEventListener('click', async event => {
+      const btn = event.target.closest('[data-action]');
+      if (!btn || writing || list.hasAttribute('aria-busy')) return;
+      const action = btn.dataset.action;
+      if (action === 'retry') return load();
+      if (action === 'reset') {
+        status = 'all';
+        if (month) month.value = '';
+        search.value = '';
+        search.focus();
+        return filter();
+      }
+      const card = btn.closest('[data-id]');
+      const name = card.querySelector('.admin-card-name').textContent;
+      const data = { id: Number(card.dataset.id) };
       if (action === 'delete') {
-        var delName = btn.getAttribute('data-name');
-        if (!confirm('确定要删除图片「' + delName + '」吗？')) return;
-        Auth.api('../api/images.php?action=delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: delName, folder: currentFolder }) })
-          .then(function (json) { if (json.success) load(); else alert('删除失败：' + (json.error || json.message || '未知错误')); })
-          .catch(function () { alert('请求失败'); });
-        return;
-      }
+        if (!confirm('确定删除' + nodes[node] + '「' + name + '」吗？此操作不可撤销。')) return;
+      } else if (action === 'toggle') {
+        data.status = btn.dataset.value;
+      } else if (action === 'toggle-pinned') {
+        data.is_pinned = Number(btn.dataset.value);
+      } else if (action === 'toggle-featured') {
+        data.is_featured = Number(btn.dataset.value);
+      } else return;
 
-      if (action === 'rename') {
-        var card = btn.closest('.admin-image-card');
-        var nameSpan = card.querySelector('.admin-image-name');
-        var oldName = btn.getAttribute('data-name');
-        if (card.querySelector('.admin-image-rename-input')) return;
-
-        var input = document.createElement('input');
-        input.type = 'text';
-        input.className = 'admin-image-rename-input';
-        input.value = oldName;
-        nameSpan.style.display = 'none';
-        nameSpan.parentNode.insertBefore(input, nameSpan.nextSibling);
-        input.focus();
-        input.select();
-
-        var actions = card.querySelectorAll('[data-action]');
-        actions.forEach(function (a) { if (a.getAttribute('data-action') !== 'rename-confirm') a.style.display = 'none'; });
-
-        var confirmBtn = document.createElement('button');
-        confirmBtn.className = 'btn btn-primary btn-sm';
-        confirmBtn.textContent = '确认';
-        confirmBtn.setAttribute('data-action', 'rename-confirm');
-        var cancelBtn = document.createElement('button');
-        cancelBtn.className = 'btn btn-ghost btn-sm';
-        cancelBtn.textContent = '取消';
-        cancelBtn.setAttribute('data-action', 'rename-cancel');
-        btn.parentNode.appendChild(confirmBtn);
-        btn.parentNode.appendChild(cancelBtn);
-        btn.style.display = 'none';
-
-        function finishRename() {
-          input.remove(); nameSpan.style.display = '';
-          confirmBtn.remove(); cancelBtn.remove();
-          actions.forEach(function (a) { a.style.display = ''; });
+      writing = true;
+      list.setAttribute('data-saving', '');
+      const label = btn.textContent;
+      btn.textContent = '处理中…';
+      btn.disabled = true;
+      try {
+        await post(action === 'delete' ? 'delete' : 'update', data);
+        Auth.toast('已' + label + '「' + name + '」', 'success');
+        await load();
+        if (document.activeElement === document.body) {
+          const updated = list.querySelector('[data-id="' + data.id + '"] [data-action="' + action + '"]');
+          (updated || list.querySelector('a,button') || search).focus({ preventScroll: true });
         }
-
-        function doRename() {
-          var newName = input.value.trim();
-          if (newName === '' || newName === oldName) { finishRename(); return; }
-          Auth.api('../api/images.php?action=rename', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: oldName, newName: newName, folder: currentFolder }) })
-            .then(function (json) { if (json.success) load(); else { alert('重命名失败：' + (json.error || json.message || '未知错误')); finishRename(); } })
-            .catch(function () { alert('请求失败'); finishRename(); });
-        }
-
-        confirmBtn.addEventListener('click', doRename);
-        cancelBtn.addEventListener('click', finishRename);
-        input.addEventListener('keydown', function (ev) {
-          if (ev.key === 'Enter') { ev.preventDefault(); doRename(); }
-          if (ev.key === 'Escape') { finishRename(); }
-        });
-        return;
+      } catch (err) {
+        Auth.toast(label + '失败，' + err.message, 'error');
+      } finally {
+        writing = false;
+        list.removeAttribute('data-saving');
+        btn.textContent = label;
+        btn.disabled = false;
       }
     });
 
-    // 上传
-    function uploadFiles(files) {
-      if (!files || !files.length) return;
-      var fileArr = Array.prototype.slice.call(files);
-      var queue = [];
-      for (var i = 0; i < fileArr.length; i++) {
-        var defaultTitle = fileArr[i].name.replace(/\.[^.]+$/, '');
-        var title = prompt('为图片「' + fileArr[i].name + '」输入标题：', defaultTitle);
-        if (title === null) continue;
-        queue.push({ file: fileArr[i], title: title.trim() || defaultTitle });
-      }
-      if (queue.length === 0) return;
-
-      progressEl.style.display = 'flex';
-      var total = queue.length, done = 0;
-
-      function uploadNext() {
-        if (done >= total) {
-          statusEl.textContent = '上传完成';
-          setTimeout(function () { progressEl.style.display = 'none'; barEl.style.width = '0%'; load(); }, 1000);
-          return;
-        }
-        var item = queue[done];
-        statusEl.textContent = '上传 ' + (done + 1) + '/' + total + ': ' + item.file.name;
-        barEl.style.width = Math.round((done / total) * 100) + '%';
-
-        var formData = new FormData();
-        formData.append('file', item.file);
-        formData.append('title', item.title);
-
-        fetch('../api/images.php?action=upload&folder=' + currentFolder, {
-          method: 'POST',
-          credentials: 'same-origin',
-          body: formData
-        }).then(function (res) { return res.json(); })
-        .then(function () { done++; uploadNext(); })
-        .catch(function () { done++; uploadNext(); });
-      }
-      uploadNext();
-    }
-
-    if (uploadZone) {
-      uploadZone.addEventListener('dragover', function (e) { e.preventDefault(); uploadZone.classList.add('is-dragover'); });
-      uploadZone.addEventListener('dragleave', function () { uploadZone.classList.remove('is-dragover'); });
-      uploadZone.addEventListener('drop', function (e) { e.preventDefault(); uploadZone.classList.remove('is-dragover'); uploadFiles(e.dataTransfer.files); });
-    }
-    if (fileInput) {
-      fileInput.addEventListener('change', function () { uploadFiles(fileInput.files); fileInput.value = ''; });
-    }
-    if (refreshBtn) refreshBtn.addEventListener('click', load);
-
     load();
+  }
+
+  const statusLabels = {
+    published: '已发布', draft: '草稿',
+    upcoming: '即将开始', ongoing: '进行中', past: '已结束'
+  };
+
+  function badge(text, type) {
+    return '<span class="admin-badge ' + (type || '') + '">' + esc(text) + '</span>';
+  }
+
+  function actionButton(action, label, value) {
+    return '<button class="btn btn-ghost btn-sm' + (action === 'delete' ? ' admin-btn-danger' : '')
+      + '" data-action="' + action + '" data-value="' + esc(value) + '">' + label + '</button>';
+  }
+
+  function dateLabel(timestamp, withTime) {
+    const d = new Date(timestamp * 1000);
+    return d.getFullYear() + '-' + Auth.pad(d.getMonth() + 1) + '-' + Auth.pad(d.getDate())
+      + (withTime ? ' ' + Auth.pad(d.getHours()) + ':' + Auth.pad(d.getMinutes()) : '');
+  }
+
+  // 使用同一份内容和操作区，列表与网格只切换布局。
+  function renderEntry(item) {
+    const id = Number(item.id);
+    const name = item.title || item.name || item.donor_name;
+    const edit = (node === 'works' ? 'gallery' : node) + '-edit.html?id=' + id;
+    const cover = item.cover || item.image;
+    const summary = item.excerpt || item.description || item.note;
+    const badges = [];
+    const details = [];
+    const actions = [];
+    const published = item.status === 'published';
+    if (item.status) {
+      const active = published || item.status === 'ongoing';
+      badges.push(badge(statusLabels[item.status] || item.status, active ? 'is-approved' : 'is-' + esc(item.status)));
+    }
+    if (node === 'news') {
+      if (item.is_pinned) badges.push(badge('置顶', 'is-marked'));
+      if (Array.isArray(item.tags)) item.tags.forEach(tag => badges.push(badge(tag)));
+      details.push(item.date, Number(item.view_count || 0) + ' 次阅读');
+      actions.push(actionButton('toggle-pinned', item.is_pinned ? '取消置顶' : '置顶', item.is_pinned ? 0 : 1));
+    }
+    if (node === 'events') details.push(item.date_label || item.date_start);
+    if (node === 'events' || node === 'servers') {
+      const label = node === 'events' ? '精选' : '置顶';
+      if (item.is_featured) badges.push(badge(label, 'is-marked'));
+      actions.push(actionButton('toggle-featured', item.is_featured ? '取消' + label : label, item.is_featured ? 0 : 1));
+    }
+    if (node === 'servers') {
+      badges.push(badge(item.edition === 'bedrock' ? '基岩版' : 'Java 版'));
+      if (item.hide_address) badges.push(badge('地址已隐藏', 'is-restricted'));
+      details.push(item.address + (item.port ? ':' + item.port : ''));
+    }
+    if (item.required_tags?.length) {
+      badges.push(badge('内部', 'is-restricted'));
+      details.push('访问标签 ' + item.required_tags.join('、'));
+    }
+    if (node === 'donations') {
+      badges.push(badge(item.month), badge(Number(item.amount).toFixed(2) + ' 元', 'is-approved'));
+      details.push('创建于 ' + dateLabel(item.created_at, true));
+    }
+    if (item.category) badges.push(badge(item.category));
+    if (item.author) details.push(item.author);
+    if (item.slug) details.push(item.slug);
+    if (item.sort_order != null) details.push('排序 ' + item.sort_order);
+    if (node === 'news' || node === 'works' || node === 'docs') {
+      actions.push(actionButton('toggle', published ? '设为草稿' : '发布', published ? 'draft' : 'published'));
+    }
+    actions.push('<a href="' + edit + '" class="btn btn-ghost btn-sm">编辑</a>', actionButton('delete', '删除'));
+    const publicUrl = node === 'works' ? '/gallery/detail.html?id=' + id : '/' + node + '/' + encodeURIComponent(item.slug);
+    const publicLink = published ? '<a class="entry-link" href="' + publicUrl + '" target="_blank" rel="noopener">查看详情 ↗</a>' : '';
+
+    return '<article class="admin-card list-entry" data-id="' + id + '">'
+      + (cover ? '<div class="admin-card-thumb"><img src="' + esc(cover) + '" alt="" loading="lazy"></div>' : '')
+      + '<div class="entry-content"><div class="admin-card-meta">'
+      + '<a href="' + edit + '" class="admin-card-name">' + esc(name) + '</a>' + badges.join('') + '</div>'
+      + (summary ? '<p class="entry-summary">' + esc(summary) + '</p>' : '')
+      + '<div class="entry-info">' + details.filter(Boolean).map(value => '<span>' + esc(value) + '</span>').join('')
+      + publicLink + '</div></div><div class="admin-card-actions">' + actions.join('') + '</div></article>';
+  }
+
+  function fileSize(bytes) {
+    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.ceil(bytes / 1024) + ' KB';
+  }
+
+  function renderImage(item) {
+    const name = esc(item.name);
+    return '<article class="admin-image-card" data-name="' + name + '" data-folder="' + esc(item.folder) + '">'
+      + '<button class="admin-image-thumb" data-action="preview" aria-label="预览 ' + name + '">'
+      + '<img src="' + esc(item.url) + '" alt="" loading="lazy"></button>'
+      + '<div class="admin-image-info"><span class="admin-image-name" title="' + name + '">' + name + '</span>'
+      + '<small class="text-muted">' + fileSize(item.size) + '<span class="admin-meta-sep" aria-hidden="true"></span>' + dateLabel(item.mtime) + '</small></div>'
+      + '<div class="admin-image-actions">' + actionButton('copy-path', '复制路径', item.url)
+      + actionButton('rename', '重命名') + actionButton('delete', '删除') + '</div></article>';
+  }
+
+  function initImages() {
+    const tabs = Array.from(document.querySelectorAll('#folderTabs button'));
+    const sort = byId('imageSort');
+    const preview = byId('imagePreview');
+    const previewImg = preview.querySelector('img');
+    const references = byId('imageReferences');
+    let folder = tabs.find(btn => btn.dataset.folder === url.searchParams.get('folder'))?.dataset.folder || 'news';
+    let images = [];
+    let editing = false;
+    Auth.guardChanges(() => false, () => editing);
+
+    // 引用可能很多。保留错误信息和编辑入口，方便在新标签页逐条处理。
+    references.querySelector('button').onclick = () => references.close();
+    function imageError(err, name) {
+      const result = err.references;
+      if (!result || !result.refs.length) return Auth.toast(err.message, 'error');
+      byId('imageRefTitle').textContent = name + '，' + result.error;
+      byId('imageRefRestricted').hidden = !result.restricted;
+      const rows = references.querySelector('ul');
+      rows.replaceChildren();
+      for (const ref of result.refs) {
+        const item = window.UEMAdminNav.find(entry => entry.node === ref.type);
+        const row = document.createElement('li');
+        if (item?.edit && Number.isSafeInteger(Number(ref.id))) {
+          const link = document.createElement('a');
+          link.href = ref.field === 'var_value' ? item.path + '#vars' : item.edit + '?id=' + Number(ref.id);
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = ref.label || ref.title;
+          row.appendChild(link);
+        } else row.textContent = ref.label || ref.title;
+        rows.appendChild(row);
+      }
+      references.showModal();
+      rows.scrollTop = 0;
+    }
+
+    function render() {
+      remember({ folder: folder === 'news' ? '' : folder });
+      if (list.hasAttribute('aria-busy') || !images) return;
+      const keyword = search.value.toLowerCase().trim();
+      const filtered = images.filter(item => item.name.toLowerCase().includes(keyword));
+      if (sort.value === 'size') filtered.sort((a, b) => b.size - a.size);
+      if (sort.value === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
+      total.textContent = filtered.length;
+      if (filtered.length) list.innerHTML = filtered.map(renderImage).join('');
+      else if (keyword) message('没有匹配的图片', 'reset', '清除搜索');
+      else message('此目录暂无图片，可在上方选择文件上传');
+    }
+
+    async function load() {
+      select(tabs, 'folder', folder);
+      images = null;
+      const json = await requestList('list&folder=' + folder);
+      if (!json) return;
+      images = json.data;
+      render();
+    }
+
+    tabs.forEach(tab => tab.addEventListener('click', () => {
+      folder = tab.dataset.folder;
+      search.value = '';
+      remember({ folder });
+      load();
+    }));
+    byId('refreshBtn').addEventListener('click', load);
+    search.addEventListener('input', render);
+    sort.addEventListener('change', render);
+
+    preview.querySelector('button').addEventListener('click', () => preview.close());
+    preview.addEventListener('close', () => previewImg.removeAttribute('src'));
+    list.addEventListener('click', async event => {
+      const btn = event.target.closest('[data-action]');
+      if (!btn || editing || list.hasAttribute('aria-busy')) return;
+      const action = btn.dataset.action;
+      if (action === 'retry') return load();
+      if (action === 'reset') {
+        search.value = '';
+        search.focus();
+        return render();
+      }
+      const card = btn.closest('.admin-image-card');
+      const data = { name: card.dataset.name, folder: card.dataset.folder };
+      if (action === 'preview') {
+        byId('imagePreviewName').textContent = data.name;
+        previewImg.src = card.querySelector('img').src;
+        previewImg.alt = data.name;
+        preview.showModal();
+      } else if (action === 'copy-path') {
+        try {
+          await window.UEMUtils.copyText(btn.dataset.value);
+          Auth.toast('图片路径已复制', 'success');
+        } catch (err) {
+          prompt('复制失败，请手动复制图片路径', btn.dataset.value);
+        }
+      } else if (action === 'delete') {
+        if (!confirm('确定删除图片「' + data.name + '」吗？此操作不可撤销。')) return;
+        editing = card.inert = true;
+        try {
+          await post('delete', data);
+          Auth.toast('已删除「' + data.name + '」', 'success');
+          if (folder === data.folder) load();
+        } catch (err) {
+          card.inert = false;
+          btn.focus({ preventScroll: true });
+          imageError(err, data.name);
+        } finally {
+          editing = false;
+        }
+      } else if (action === 'rename') {
+        rename(card, btn, data);
+      }
+    });
+
+    function rename(card, btn, data) {
+      const form = document.createElement('form');
+      const actions = btn.parentElement;
+      const filename = data.name.split('/').pop();
+      const extension = filename.slice(filename.lastIndexOf('.'));
+      form.className = 'image-rename';
+      form.innerHTML = '<label>新文件名<input class="admin-image-rename-input" required></label>'
+        + '<button class="btn btn-primary btn-sm" type="submit">确认</button>'
+        + '<button class="btn btn-ghost btn-sm" type="button">取消</button>';
+      actions.hidden = true;
+      card.appendChild(form);
+      const input = form.querySelector('input');
+      input.value = filename;
+      input.focus();
+      input.setSelectionRange(0, filename.length - extension.length);
+      function close() {
+        form.remove();
+        actions.hidden = false;
+        btn.focus();
+      }
+      form.querySelector('[type="button"]').addEventListener('click', close);
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !event.isComposing) close();
+      });
+      input.addEventListener('input', () => input.setCustomValidity(''));
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (editing) return;
+        const name = input.value.trim();
+        if (name === filename) return close();
+        if (!name.toLowerCase().endsWith(extension.toLowerCase()) || name.length === extension.length) {
+          input.setCustomValidity('请填写文件名并保留 ' + extension + ' 扩展名');
+          return input.reportValidity();
+        }
+        editing = form.inert = true;
+        try {
+          await post('rename', Object.assign(data, { newName: name }));
+          Auth.toast('已重命名为「' + name + '」', 'success');
+          if (folder === data.folder) load();
+        } catch (err) {
+          form.inert = false;
+          input.focus();
+          imageError(err, data.name);
+        } finally {
+          editing = false;
+        }
+      });
+    }
+
+    setupUploads(tabs, () => folder, load);
+    load();
+  }
+
+  // 待上传时锁定目标目录，逐张报告错误。已成功的文件移出队列，重试不会重复上传。
+  function setupUploads(tabs, getFolder, reload) {
+    const zone = byId('uploadZone');
+    const picker = byId('fileInput');
+    const queue = byId('uploadQueue');
+    const rows = byId('uploadFiles');
+    const status = byId('uploadStatus');
+    const progress = byId('uploadProgress');
+    const start = byId('startUpload');
+    const cancel = byId('cancelUpload');
+    const files = new Map();
+    let uploading = false;
+
+    function updateQueue() {
+      queue.hidden = !files.size;
+      progress.hidden = !uploading;
+      const target = tabs.find(tab => tab.dataset.folder === getFolder());
+      status.textContent = target.textContent + '，待上传 ' + files.size + ' 张';
+      tabs.forEach(tab => { tab.disabled = files.size > 0; });
+      cancel.disabled = start.disabled = zone.disabled = rows.inert = uploading;
+    }
+
+    function addFiles(selected) {
+      if (uploading) return;
+      const rejected = [];
+      for (const file of selected) {
+        if (!/\.(jpe?g|png|gif|webp|svg|ico)$/i.test(file.name) || !file.size || file.size > 10485760) {
+          rejected.push(file.name);
+          continue;
+        }
+        const row = document.createElement('div');
+        row.className = 'upload-item';
+        row.innerHTML = '<span></span><input aria-label="图片标题"><button class="btn btn-ghost btn-sm">移除</button>'
+          + '<small role="alert"></small>';
+        row.querySelector('span').textContent = file.name + ' / ' + fileSize(file.size);
+        row.querySelector('input').value = file.name.replace(/\.[^.]+$/, '');
+        row.querySelector('button').addEventListener('click', () => {
+          files.delete(row);
+          row.remove();
+          updateQueue();
+        });
+        rows.appendChild(row);
+        files.set(row, file);
+      }
+      if (rejected.length) {
+        Auth.toast('以下图片为空、超过 10 MB 或格式不支持，已跳过 ' + rejected.join('、'), 'error');
+      }
+      updateQueue();
+    }
+
+    zone.addEventListener('click', () => picker.click());
+    picker.addEventListener('change', () => { addFiles(picker.files); picker.value = ''; });
+    zone.addEventListener('dragover', event => {
+      event.preventDefault();
+      if (!uploading) zone.classList.add('is-dragover');
+    });
+    zone.addEventListener('dragleave', () => zone.classList.remove('is-dragover'));
+    zone.addEventListener('drop', event => {
+      event.preventDefault();
+      zone.classList.remove('is-dragover');
+      addFiles(event.dataTransfer.files);
+    });
+    cancel.addEventListener('click', () => {
+      files.clear();
+      rows.replaceChildren();
+      updateQueue();
+    });
+    start.addEventListener('click', async () => {
+      if (uploading || !files.size) return;
+      uploading = true;
+      updateQueue();
+      const folder = getFolder();
+      const count = files.size;
+      progress.max = count;
+      progress.value = 0;
+      let current = 0;
+      for (const [row, file] of files) {
+        status.textContent = '正在上传 ' + (++current) + ' / ' + count + ' / ' + file.name;
+        const body = new FormData();
+        body.append('file', file);
+        body.append('title', row.querySelector('input').value.trim());
+        try {
+          await post('upload&folder=' + folder, body);
+          files.delete(row);
+          row.remove();
+        } catch (err) {
+          row.querySelector('small').textContent = err.message;
+          if (err.forbidden || err.redirected) break;
+        }
+        progress.value = current;
+      }
+      uploading = false;
+      updateQueue();
+      const done = count - files.size;
+      if (files.size) Auth.toast('已上传 ' + done + ' 张，剩余 ' + files.size + ' 张可重试', 'error');
+      else Auth.toast('成功上传 ' + done + ' 张图片', 'success');
+      if (done) {
+        search.value = '';
+        reload();
+      }
+    });
+    Auth.guardChanges(() => files.size > 0, () => uploading);
   }
 })();

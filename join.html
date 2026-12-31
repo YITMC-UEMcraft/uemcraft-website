@@ -23,14 +23,15 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/club-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -49,36 +50,40 @@
 </section>
 
 <!-- Contact -->
-<section class="section section-alt">
+<section class="section section-alt" id="contact">
   <div class="container">
     <div class="section-head reveal">
       <span class="section-label">CONTACT</span>
       <h2>联系方式</h2>
     </div>
-    <div class="grid-2 reveal">
-      <a href="https://qm.qq.com/q/VYDnv3ZJwC" target="_blank" class="contact-card" style="text-decoration:none;">
-        <div class="cc-icon"><span class="iconfont icon-QQ"></span></div>
-        <div>
-          <div class="cc-title">QQ 群</div>
-          <div class="cc-detail">626405485</div>
-        </div>
-      </a>
-      <a href="https://space.bilibili.com/3546888496221012" target="_blank" class="contact-card" style="text-decoration:none;">
-        <div class="cc-icon"><span class="iconfont icon-bilibili-fill"></span></div>
+    <div class="contact-card join-group reveal">
+      <div class="cc-icon" aria-hidden="true"><span class="iconfont icon-QQ"></span></div>
+      <div>
+        <div class="cc-title">官方 QQ 群</div>
+        <div id="groupNumber" class="text-mono">626405485</div>
+      </div>
+      <div class="join-actions">
+        <a href="https://qm.qq.com/q/VYDnv3ZJwC" target="_blank" rel="noopener" class="btn btn-primary">申请加入</a>
+        <button type="button" class="btn btn-ghost" id="copyGroup" aria-live="polite">复制群号</button>
+      </div>
+    </div>
+    <div class="grid-3 reveal">
+      <a href="https://space.bilibili.com/3546888496221012" target="_blank" rel="noopener" class="contact-card">
+        <div class="cc-icon" aria-hidden="true"><span class="iconfont icon-bilibili-fill"></span></div>
         <div>
           <div class="cc-title">Bilibili</div>
           <div class="cc-detail">@应大Minecraft同好会</div>
         </div>
       </a>
-      <a href="https://v.douyin.com/Q44xZngm3ls/" target="_blank" class="contact-card" style="text-decoration:none;">
-        <div class="cc-icon"><span class="iconfont icon-douyin"></span></div>
+      <a href="https://v.douyin.com/Q44xZngm3ls/" target="_blank" rel="noopener" class="contact-card">
+        <div class="cc-icon" aria-hidden="true"><span class="iconfont icon-douyin"></span></div>
         <div>
           <div class="cc-title">抖音</div>
           <div class="cc-detail">@应大Minecraft同好会</div>
         </div>
       </a>
-      <a href="https://pd.qq.com/s/94uyddngr" target="_blank" class="contact-card" style="text-decoration:none;">
-        <div class="cc-icon"><span class="iconfont icon-qqchannel"></span></div>
+      <a href="https://pd.qq.com/s/94uyddngr" target="_blank" rel="noopener" class="contact-card">
+        <div class="cc-icon" aria-hidden="true"><span class="iconfont icon-qqchannel"></span></div>
         <div>
           <div class="cc-title">QQ 频道</div>
           <div class="cc-detail">应大MC同好会</div>
@@ -95,50 +100,50 @@
       <span class="section-label">FAQ</span>
       <h2>常见问题</h2>
     </div>
-    <div style="max-width:700px;margin-inline:auto;" class="reveal">
-      <div class="faq-item">
-        <button class="faq-q">如何加入社群？</button>
+    <div class="join-faq reveal">
+      <details class="faq-item" name="join-faq">
+        <summary class="faq-q"><span>如何加入社群？</span></summary>
         <div class="faq-a">
           <p>认同社群章程并申请进入官方 QQ 群，经管理员审核通过后即可加入。</p>
         </div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q">需要 Minecraft 正版吗？</button>
-        <div class="faq-a">
-          <p>不需要正版。社群服务器一般采用 MUA Union 联合认证系统，前往 MUA 皮肤站或由应大 MC 同好会和燕理 MC 玩家创作协会共同搭建的 YIT & UEM 联合皮肤站注册账号，并根据皮肤站教程使用第三方登录即可与我们畅玩！</p>
+      </details>
+      <details class="faq-item" name="join-faq">
+        <summary class="faq-q"><span>需要 Minecraft 正版吗？</span></summary>
+        <div class="faq-a prose">
+          <p>不需要正版。社群服务器一般采用 MUA Union 联合认证系统，前往 <a href="https://skin.mualliance.ltd/" target="_blank" rel="noopener">MUA 皮肤站</a>或由应大 MC 同好会和燕理 MC 玩家创作协会共同搭建的 <a href="https://skin.uemcraft.cn/" target="_blank" rel="noopener">YIT &amp; UEM 联合皮肤站</a>注册账号，并根据皮肤站教程使用第三方登录即可与我们畅玩！</p>
         </div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q">我不会玩 Minecraft，可以加入吗？</button>
+      </details>
+      <details class="faq-item" name="join-faq">
+        <summary class="faq-q"><span>我不会玩 Minecraft，可以加入吗？</span></summary>
         <div class="faq-a">
           <p>当然可以！我们欢迎所有对 Minecraft 感兴趣的同学。社群会定期组织入门培训和建筑工作坊，帮助你快速上手。无论你的技术水平如何，这里都有适合你的位置。</p>
         </div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q">社群活动一般在什么时间？</button>
+      </details>
+      <details class="faq-item" name="join-faq">
+        <summary class="faq-q"><span>社群活动一般在什么时间？</span></summary>
         <div class="faq-a">
           <p>社群活动主要安排在课余时间。具体活动时间会在社群群内提前通知，不会与正常教学安排冲突。</p>
         </div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q">如何联系社群管理员？</button>
-        <div class="faq-a">
-          <p>你可以通过 QQ 群、QQ 频道、B站、抖音私信联系我们。具体联系方式请查看上方"联系方式"板块，或关注校内学生社群公示信息。</p>
+      </details>
+      <details class="faq-item" name="join-faq">
+        <summary class="faq-q"><span>如何联系社群管理员？</span></summary>
+        <div class="faq-a prose">
+          <p>你可以通过 QQ 群、QQ 频道、B站、抖音私信联系我们。具体联系方式请查看上方「<a href="#contact">联系方式</a>」板块，或关注校内学生社群公示信息。</p>
         </div>
-      </div>
+      </details>
     </div>
   </div>
 </section>
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
-<script defer src="/js/join.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
+<script defer src="/js/join.js?v=f3054e8"></script>
 </body>
 </html>

@@ -1,0 +1,132 @@
+/* 后台内联编辑与审核 */
+#main .wall-form-message:empty { display: none; }
+#main .wall-form-message { overflow-wrap: anywhere; }
+#main .wall-form-message:not(:empty) { margin-block: .5rem; }
+#main :is(.admin-form-grid, .entry-editor) > *,
+#main .form-input, #main .form-select { min-width: 0; }
+#main .text-muted { font-size: var(--fs-sm); }
+#main .admin-btn-danger { color: var(--c-red); }
+#main .admin-btn-danger:hover { border-color: var(--c-red); }
+.entry-actions, .admin-list-actions, .entry-title, #uploadForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* 统计条、时间轴和排行榜 */
+.entry-toolbar { flex-direction: row; align-items: center; }
+.entry-list { gap: .65rem; }
+.admin-list-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--c-border);
+  border-left: 3px solid var(--c-primary);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+.admin-list-row.is-editing { border-color: var(--c-primary); }
+.admin-list-main { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; }
+.entry-title { gap: .3rem .75rem; }
+.entry-title strong { color: var(--c-heading); }
+.entry-value { color: var(--c-primary); font-weight: 700; }
+.entry-date, .entry-order { color: var(--c-text-muted); font-size: var(--fs-xs); }
+.entry-order {
+  min-width: 4.5rem;
+  padding: .25rem .5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--radius);
+  background: var(--c-surface-2);
+}
+.entry-desc { margin-top: .35rem; white-space: pre-line; }
+.entry-editor {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.entry-editor .form-group { margin: 0; }
+.entry-editor h2, .entry-editor .entry-actions { grid-column: 1 / -1; }
+.entry-editor .entry-wide { grid-column: span 2; }
+#main :is(.entry-editor, .parkour-upload) h2, .parkour-heading {
+  margin: 0 0 .75rem;
+  font-size: 1.05rem;
+}
+#main .entry-editor h2 { margin-bottom: 0; }
+#dbFile { min-width: 0; flex: 1 1 16rem; font-size: var(--fs-sm); }
+#dbFile::file-selector-button {
+  margin-right: .5rem;
+  padding: .4rem .8rem;
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius);
+  font: inherit;
+  cursor: pointer;
+}
+#importCard, .map-editor {
+  flex: 1 1 100%;
+  min-width: 0;
+  border-top: 1px solid var(--c-border);
+  padding-top: 1rem;
+}
+#main .admin-form-grid label { font-size: var(--fs-sm); }
+#main .admin-form-grid :is(input, select) { width: 100%; font-weight: 400; }
+#main #importHint, .map-editor .entry-actions { margin-block: .75rem; }
+#main #importHint.has-warning { color: var(--c-red); }
+
+/* 用户与权限 */
+.user-filters {
+  display: grid;
+  grid-template-columns: minmax(12rem, 28rem) auto auto 1fr;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+#userCount { text-align: end; }
+.admin-user-list { gap: .75rem; }
+.admin-user-row { min-width: 0; overflow-wrap: anywhere; }
+.admin-user-row[data-role="super_admin"] { border-left-width: 3px; }
+.admin-user-row .admin-user-name-text { white-space: normal; }
+.admin-user-meta { word-break: normal; }
+.admin-user-meta span { white-space: nowrap; }
+.admin-role-badge, .admin-user-chip { border-radius: var(--radius); }
+.admin-role-badge { flex-shrink: 0; }
+.admin-user-tags-editor {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  min-width: 0;
+}
+.admin-user-tags-editor label { flex: 1 1 20rem; min-width: 0; font-size: var(--fs-sm); }
+.admin-user-tags-editor .form-input { margin-top: .35rem; }
+.admin-user-perms .entry-actions { flex-basis: 100%; }
+.admin-user-perms .admin-perm-option { min-height: 2rem; }
+
+/* 留言墙 */
+#adminList .admin-card { margin: 0; overflow-wrap: anywhere; }
+#adminList .admin-card-reason { margin: .75rem 0 0; border-radius: var(--radius); }
+#adminList .admin-card-body { font-size: .95rem; }
+.wall-editor { display: grid; gap: .75rem; }
+.wall-editor .admin-edit-label { min-width: 0; }
+.wall-editor input { max-width: 24rem; }
+.wall-editor textarea { min-height: 7rem; }
+
+@media (max-width: 720px) {
+  .entry-editor { grid-template-columns: minmax(0, 1fr); }
+  .entry-editor .entry-wide { grid-column: 1 / -1; }
+  .admin-list-row { padding: .9rem; gap: .65rem; }
+  .admin-list-main { flex-basis: 9rem; }
+  .admin-list-actions { margin-left: auto; }
+  .entry-order { min-width: auto; }
+  .admin-user-row { padding: 1rem; }
+  .admin-user-actions { gap: .4rem; }
+  .admin-user-row[data-role="admin"] .admin-user-actions { display: grid; grid-template-columns: auto auto; }
+  #adminList .admin-card, #main .parkour-upload { padding: 1rem; }
+  .user-filters { grid-template-columns: 1fr auto auto; gap: .5rem; }
+  #userSearch { grid-column: 1 / -1; }
+  #userCount { font-size: var(--fs-xs); }
+  #main :is(.admin-card-actions, .admin-user-actions) .btn { padding-inline: .65rem; }
+}

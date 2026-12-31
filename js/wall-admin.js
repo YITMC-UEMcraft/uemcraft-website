@@ -1,291 +1,246 @@
-/* ============================================================
-   wall-admin.js — 留言墙管理页
-   依赖 api/wall.php 的管理接口（皮肤站 OAuth 会话鉴权，wall 权限节点）
-   使用 admin-auth.js 统一认证
-   ============================================================ */
-
-(function() {
+/* 留言墙管理。单条操作就地更新，保留同页其他尚未保存的编辑。 */
+(function () {
   'use strict';
 
   var Auth = window.UEMAdminAuth;
-  if (!Auth) return;
-
-  var API_URL = '../api/wall.php';
-  var LIMIT = 20;
-
-  // 元素
-  var adminList = document.getElementById('adminList');
+  var API = '../api/wall.php?action=';
+  var list = document.getElementById('adminList');
   var totalCount = document.getElementById('adminTotalCount');
   var pagination = document.getElementById('adminPagination');
-  var prevBtn = document.getElementById('adminPrevPage');
-  var nextBtn = document.getElementById('adminNextPage');
+  var prev = document.getElementById('adminPrevPage');
+  var next = document.getElementById('adminNextPage');
   var pageInfo = document.getElementById('adminPageInfo');
-  var logoutBtn = document.getElementById('adminLogoutBtn');
-
+  var refresh = document.getElementById('adminRefreshBtn');
   var tabs = document.querySelectorAll('.admin-tab');
-
   var currentStatus = 'all';
-  var currentPage = 1;
-  var totalPages = 1;
-
-  /* ---- Helpers ---- */
-  function pad(n) { return n < 10 ? '0' + n : n; }
+  var page = 1;
+  var pages = 1;
+  var limit = 20;
+  var total = 0;
+  var request;
+  var items = new Map();
+  var pending = 0;
+  var needsRefill = false;
+  var esc = Auth.escapeHtml;
 
   function formatDate(ts) {
     var d = new Date(ts * 1000);
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
-      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    return d.getFullYear() + '-' + Auth.pad(d.getMonth() + 1) + '-' + Auth.pad(d.getDate()) +
+      ' ' + Auth.pad(d.getHours()) + ':' + Auth.pad(d.getMinutes());
   }
 
-  function escapeHtml(text) {
-    var div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+  function renderPagination() {
+    totalCount.textContent = total;
+    pages = Math.max(1, Math.ceil(total / limit));
+    prev.disabled = page <= 1 || pending > 0;
+    next.disabled = page >= pages || pending > 0;
+    pageInfo.textContent = page + ' / ' + pages;
+    pagination.style.display = pages > 1 ? 'flex' : 'none';
   }
 
-  /* ---- API ---- */
-  function apiRequest(action, options) {
-    var url = API_URL + '?action=' + action;
-    var fetchOptions = {
-      method: 'GET',
-      headers: {}
-    };
-    if (options && options.method) {
-      fetchOptions.method = options.method;
-      fetchOptions.headers['Content-Type'] = 'application/json';
-      fetchOptions.body = JSON.stringify(options.body || {});
-    }
-    if (options && options.query) {
-      url += '&' + options.query;
-    }
-
-    return Auth.api(url, fetchOptions);
+  function rememberPage() {
+    var url = new URL(location.href);
+    if (currentStatus === 'all') url.searchParams.delete('status');
+    else url.searchParams.set('status', currentStatus);
+    if (page === 1) url.searchParams.delete('page');
+    else url.searchParams.set('page', page);
+    history.replaceState(history.state, '', url);
   }
 
-  function handleApiError(err, container) {
-    if (container) {
-      container.innerHTML = '<div class="wall-empty">' + escapeHtml(err.message || '加载失败') + '</div>';
-    }
+  function hasChanges() {
+    return Array.from(list.querySelectorAll('form')).some(function (form) {
+      var item = items.get(Number(form.closest('article').dataset.id));
+      return form.elements.nickname.value !== item.name || form.elements.content.value !== item.content;
+    });
   }
 
-  /* ---- 认证 ---- */
-  Auth.requireAuth('wall')
-    .then(function() {
-      currentPage = 1;
-      loadMessages(1);
+  async function load(requestedPage, status) {
+    if (pending || (hasChanges() && !window.confirm('放弃当前未保存的留言修改？'))) return;
+    currentStatus = status || currentStatus;
+    tabs.forEach(function (tab) {
+      var active = tab.dataset.status === currentStatus;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-pressed', String(active));
     });
 
-  logoutBtn.addEventListener('click', function() { Auth.logout(); });
-
-  /* ---- 列表加载 ---- */
-  function loadMessages(page) {
-    page = page || 1;
-    adminList.innerHTML = '<div class="wall-loading">正在加载留言…</div>';
+    if (request) request.abort();
+    request = new AbortController();
+    var signal = request.signal;
+    list.innerHTML = '<div class="wall-loading" role="status">正在加载留言…</div>';
     pagination.style.display = 'none';
-
-    apiRequest('admin_list', {
-      query: 'page=' + page + '&limit=' + LIMIT + '&status=' + currentStatus
-    }).then(function(res) {
-      renderMessages(res.data);
-      currentPage = res.page;
-      totalPages = res.pages;
-      totalCount.textContent = res.total;
+    totalCount.textContent = '—';
+    needsRefill = false;
+    try {
+      var res = await Auth.api(API + 'admin_list&page=' + requestedPage + '&limit=' + limit + '&status=' + currentStatus, { signal: signal });
+      if (signal.aborted) return;
+      if (!res.success) throw new Error(res.error || '加载失败');
+      if (requestedPage > Math.max(1, res.pages)) return load(Math.max(1, res.pages));
+      total = res.total;
+      page = res.page;
+      items.clear();
+      var cards = document.createDocumentFragment();
+      res.data.forEach(function (item) {
+        items.set(item.id, item);
+        cards.appendChild(renderCard(item));
+      });
+      list.replaceChildren(cards);
+      if (!items.size) list.innerHTML = '<div class="wall-empty">当前筛选条件下没有留言。</div>';
       renderPagination();
-    }).catch(function(err) {
-      handleApiError(err, adminList);
-    });
-  }
-
-  function renderMessages(data) {
-    if (!data || data.length === 0) {
-      adminList.innerHTML = '<div class="wall-empty">当前筛选条件下没有留言。</div>';
-      return;
+      rememberPage();
+    } catch (err) {
+      if (signal.aborted) return;
+      list.innerHTML = '<div class="wall-empty" role="alert">' + esc(err.message || '加载失败') +
+        ' <button class="btn btn-ghost btn-sm" type="button">重试</button></div>';
+      list.querySelector('button').addEventListener('click', function () { load(requestedPage); });
     }
-
-    var frag = document.createDocumentFragment();
-    data.forEach(function(item) {
-      frag.appendChild(renderCard(item));
-    });
-    adminList.innerHTML = '';
-    adminList.appendChild(frag);
   }
 
   function renderCard(item) {
     var hidden = item.status === 'hidden';
-
     var card = document.createElement('article');
     card.className = 'admin-card' + (hidden ? ' is-hidden' : '');
     card.dataset.id = item.id;
-
-    var header = document.createElement('div');
-    header.className = 'admin-card-header';
-    header.innerHTML =
+    // 人工审核只修改公开状态，不能用当前状态推断上一次 AI 复审的结论。
+    var reason = (item.review_reason || '').trim();
+    card.innerHTML = '<div class="admin-card-header">' +
       '<div class="admin-card-meta">' +
-        '<span class="admin-card-name">' + escapeHtml(item.name) + '</span>' +
+        '<span class="admin-card-name">' + esc(item.name) + '</span>' +
         '<span class="admin-badge ' + (hidden ? 'is-hidden' : 'is-approved') + '">' + (hidden ? '已屏蔽' : '已通过') + '</span>' +
         '<time class="wall-card-time">' + formatDate(item.created_at) + '</time>' +
       '</div>' +
-      '<div class="admin-card-actions"></div>';
-
-    var body = document.createElement('div');
-    body.className = 'admin-card-body';
-    body.innerHTML = escapeHtml(item.content).replace(/\n/g, '<br>');
-
-    card.appendChild(header);
-    card.appendChild(body);
-
-    // AI 审核理由（models.review_reason）：复核的人需要一眼看出这条为什么被判违规。
-    // 已屏蔽用红色竖线强调；早于该功能上线的历史留言没有理由，也要显式说明，
-    // 否则看起来就像「后台根本不显示审核理由」。
-    var hasReason = !!(item.review_reason && String(item.review_reason).trim());
-    var reason = document.createElement('p');
-    reason.className = 'admin-card-reason' + (hidden ? ' is-rejected' : '') + (hasReason ? '' : ' is-empty');
-    reason.innerHTML =
-      '<span class="admin-card-reason-label">' + (hidden ? 'AI 未通过理由' : 'AI 通过理由') + '</span>'
-      + (hasReason
-          ? escapeHtml(item.review_reason)
-          : '未记录（这条留言提交时尚未启用理由存档，可点「AI 复审」补上）');
-    card.appendChild(reason);
-
-    buildActions(header.querySelector('.admin-card-actions'), item, card);
+      '<div class="admin-card-actions">' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="audit">' + (hidden ? '恢复' : '屏蔽') + '</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="edit">编辑</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="recheck">AI 复审</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm admin-btn-danger" data-act="delete">删除</button>' +
+      '</div></div>' +
+      '<div class="admin-card-body">' + esc(item.content).replace(/\n/g, '<br>') + '</div>' +
+      '<p class="admin-card-reason' + (hidden ? ' is-rejected' : '') + (reason ? '' : ' is-empty') + '">' +
+        '<span class="admin-card-reason-label">上次 AI 审核</span>' +
+        (reason ? esc(reason) : '暂无记录，可通过「AI 复审」补充。') + '</p>' +
+      '<div class="wall-form-message" role="status"></div>';
     return card;
   }
 
-  function buildActions(container, item, card) {
-    var hidden = item.status === 'hidden';
-
-    var auditBtn = document.createElement('button');
-    auditBtn.type = 'button';
-    auditBtn.className = 'btn btn-ghost btn-sm';
-    auditBtn.textContent = hidden ? '恢复' : '屏蔽';
-    auditBtn.addEventListener('click', function() {
-      var target = hidden ? 'approved' : 'hidden';
-      apiRequest('audit', { method: 'POST', body: { id: item.id, status: target } })
-        .then(function() { loadMessages(currentPage); })
-        .catch(function(err) { handleApiError(err, adminList); });
-    });
-
-    var editBtn = document.createElement('button');
-    editBtn.type = 'button';
-    editBtn.className = 'btn btn-ghost btn-sm';
-    editBtn.textContent = '编辑';
-    editBtn.addEventListener('click', function() {
-      enterEditMode(card, item);
-    });
-
-    // 历史留言没有 AI 理由时，用它重新跑一次审核并刷新理由
-    var recheckBtn = document.createElement('button');
-    recheckBtn.type = 'button';
-    recheckBtn.className = 'btn btn-ghost btn-sm';
-    recheckBtn.textContent = 'AI 复审';
-    recheckBtn.title = '重新调用 AI 审核这条留言，并刷新审核理由';
-    recheckBtn.addEventListener('click', function() {
-      if (!window.confirm('重新调用 AI 审核「' + item.name + '」的留言？\n'
-          + 'AI 的新结论会同时更新这条留言的公开状态与审核理由。')) return;
-      recheckBtn.disabled = true;
-      recheckBtn.textContent = '复审中…';
-      apiRequest('recheck', { method: 'POST', body: { id: item.id } })
-        .then(function() { loadMessages(currentPage); })
-        .catch(function(err) {
-          recheckBtn.disabled = false;
-          recheckBtn.textContent = 'AI 复审';
-          handleApiError(err, adminList);
-        });
-    });
-
-    var delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'btn btn-ghost btn-sm admin-btn-danger';
-    delBtn.textContent = '删除';
-    delBtn.addEventListener('click', function() {
-      if (!window.confirm('确定删除「' + item.name + '」的这条留言？此操作不可撤销。')) return;
-      apiRequest('delete', { method: 'POST', body: { id: item.id } })
-        .then(function() { loadMessages(currentPage); })
-        .catch(function(err) { handleApiError(err, adminList); });
-    });
-
-    container.appendChild(auditBtn);
-    container.appendChild(editBtn);
-    container.appendChild(recheckBtn);
-    container.appendChild(delBtn);
-  }
-
-  /* ---- 行内编辑 ---- */
-  function enterEditMode(card, item) {
+  function edit(card, item) {
+    card.querySelector('.admin-card-actions').hidden = true;
     var body = card.querySelector('.admin-card-body');
-    var actions = card.querySelector('.admin-card-actions');
-
-    body.innerHTML =
-      '<div class="admin-edit-form">' +
-        '<label class="admin-edit-label">昵称<input type="text" id="editName" class="form-input" maxlength="20"></label>' +
-        '<label class="admin-edit-label">内容<textarea id="editContent" class="form-textarea" rows="3" maxlength="500"></textarea></label>' +
-        '<span id="editError" class="wall-form-message is-error"></span>' +
-      '</div>';
-    body.querySelector('#editName').value = item.name;
-    body.querySelector('#editContent').value = item.content;
-
-    actions.innerHTML = '';
-    var saveBtn = document.createElement('button');
-    saveBtn.type = 'button';
-    saveBtn.className = 'btn btn-primary btn-sm';
-    saveBtn.textContent = '保存';
-    saveBtn.addEventListener('click', function() {
-      var name = body.querySelector('#editName').value.trim();
-      var content = body.querySelector('#editContent').value.trim();
-      var errEl = body.querySelector('#editError');
-      if (name.length < 2 || name.length > 20) {
-        errEl.textContent = '昵称长度需在 2–20 个字符之间';
-        return;
-      }
-      if (!content || content.length > 500) {
-        errEl.textContent = '内容不能为空且不超过 500 字符';
-        return;
-      }
-      errEl.textContent = '';
-      saveBtn.disabled = true;
-      saveBtn.textContent = '保存中…';
-      apiRequest('edit', { method: 'POST', body: { id: item.id, name: name, content: content } })
-        .then(function() { loadMessages(currentPage); })
-        .catch(function(err) {
-          saveBtn.disabled = false;
-          saveBtn.textContent = '保存';
-          errEl.textContent = err.message || '保存失败';
-        });
-    });
-
-    var cancelBtn = document.createElement('button');
-    cancelBtn.type = 'button';
-    cancelBtn.className = 'btn btn-ghost btn-sm';
-    cancelBtn.textContent = '取消';
-    cancelBtn.addEventListener('click', function() { loadMessages(currentPage); });
-
-    actions.appendChild(saveBtn);
-    actions.appendChild(cancelBtn);
+    body.innerHTML = '<form class="wall-editor">' +
+      '<label class="admin-edit-label">昵称<input name="nickname" class="form-input" required maxlength="20"></label>' +
+      '<label class="admin-edit-label">内容<textarea name="content" class="form-textarea" rows="4" required maxlength="500"></textarea></label>' +
+      '<div class="entry-actions">' +
+        '<button type="submit" class="btn btn-primary btn-sm">保存</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="cancel">取消</button>' +
+      '</div></form>';
+    var fields = body.querySelector('form').elements;
+    fields.nickname.value = item.name;
+    fields.content.value = item.content;
+    fields.content.focus();
   }
 
-  /* ---- 分页 ---- */
-  function renderPagination() {
-    prevBtn.disabled = currentPage <= 1;
-    nextBtn.disabled = currentPage >= totalPages;
-    pageInfo.textContent = currentPage + ' / ' + totalPages;
-    pagination.style.display = totalPages > 1 ? 'flex' : 'none';
+  function refill() {
+    if (!pending && needsRefill && !list.querySelector('form')) load(Math.min(page, pages));
   }
 
-  prevBtn.addEventListener('click', function() {
-    if (currentPage > 1) loadMessages(currentPage - 1);
-  });
-  nextBtn.addEventListener('click', function() {
-    if (currentPage < totalPages) loadMessages(currentPage + 1);
+  async function write(card, item, action, params) {
+    if (card.hasAttribute('aria-busy')) return;
+    pending++;
+    card.setAttribute('aria-busy', 'true');
+    var controls = card.querySelectorAll('button, input, textarea');
+    controls.forEach(function (control) { control.disabled = true; });
+    var message = card.querySelector('.wall-form-message');
+    Auth.showMessage(message, action === 'recheck' ? 'AI 复审中…' : '提交中…', 'info');
+    tabs.forEach(function (tab) { tab.disabled = true; });
+    refresh.disabled = true;
+    renderPagination();
+    try {
+      params.id = item.id;
+      var res = await Auth.api(API + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params)
+      });
+      if (!res.success) throw new Error(res.error || '操作失败');
+      Object.assign(item, res.data);
+      if (action === 'delete' || (currentStatus !== 'all' && item.status !== currentStatus)) {
+        items.delete(item.id);
+        card.remove();
+        total--;
+        needsRefill = true;
+      } else {
+        var updated = renderCard(item);
+        card.replaceWith(updated);
+        if (document.activeElement === document.body) {
+          updated.querySelector('[data-act="' + action + '"]').focus({ preventScroll: true });
+        }
+      }
+      var state = item.status === 'approved' ? '已通过' : '已屏蔽';
+      if (action === 'recheck' && !res.data.ai_available) {
+        Auth.toast('AI 暂不可用，留言已屏蔽，请人工复核', 'error');
+      } else {
+        Auth.toast({ edit: '留言已保存', audit: '留言' + state, delete: '留言已删除', recheck: '复审完成，留言' + state }[action], 'success');
+      }
+    } catch (err) {
+      Auth.showMessage(message, err.message || '操作失败，请重试', 'error');
+      card.removeAttribute('aria-busy');
+      controls.forEach(function (control) { control.disabled = false; });
+    } finally {
+      pending--;
+      tabs.forEach(function (tab) { tab.disabled = pending > 0; });
+      refresh.disabled = pending > 0;
+      renderPagination();
+      refill();
+    }
+  }
+
+  list.addEventListener('click', function (e) {
+    var button = e.target.closest('button[data-act]');
+    if (!button || button.disabled) return;
+    var card = button.closest('article');
+    var item = items.get(Number(card.dataset.id));
+    var action = button.dataset.act;
+    if (action === 'edit') {
+      Auth.showMessage(card.querySelector('.wall-form-message'), '');
+      return edit(card, item);
+    }
+    if (action === 'cancel') {
+      var original = renderCard(item);
+      card.replaceWith(original);
+      original.querySelector('[data-act="edit"]').focus({ preventScroll: true });
+      return refill();
+    }
+    if (action === 'delete' && !window.confirm('确定删除「' + item.name + '」的这条留言？此操作不可撤销。')) return;
+    if (action === 'recheck' && !window.confirm('重新审核「' + item.name + '」的留言？\n新的审核结果将更新公开状态与审核理由。如 AI 不可用，留言将被屏蔽。')) return;
+    write(card, item, action, action === 'audit' ? { status: item.status === 'hidden' ? 'approved' : 'hidden' } : {});
   });
 
-  /* ---- 状态筛选 ---- */
-  tabs.forEach(function(tab) {
-    tab.addEventListener('click', function() {
-      tabs.forEach(function(t) { t.classList.remove('is-active'); });
-      tab.classList.add('is-active');
-      currentStatus = tab.dataset.status;
-      currentPage = 1;
-      loadMessages(1);
+  list.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var card = e.target.closest('article');
+    var item = items.get(Number(card.dataset.id));
+    var name = e.target.elements.nickname.value.trim();
+    var content = e.target.elements.content.value.trim();
+    if (Array.from(name).length < 2 || !content) {
+      Auth.showMessage(card.querySelector('.wall-form-message'), '昵称需为 2 至 20 个字符，内容不能为空', 'error');
+      return;
+    }
+    write(card, item, 'edit', { name: name, content: content });
+  });
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      if (tab.dataset.status !== currentStatus) load(1, tab.dataset.status);
     });
   });
+  refresh.addEventListener('click', function () { load(page); });
+  prev.addEventListener('click', function () { if (page > 1) load(page - 1); });
+  next.addEventListener('click', function () { if (page < pages) load(page + 1); });
+  Auth.guardChanges(hasChanges, function () { return pending > 0; });
+  Auth.requireAuth('wall').then(function () {
+    var params = new URLSearchParams(location.search);
+    var status = params.get('status');
+    var requested = Number(params.get('page'));
+    load(Number.isSafeInteger(requested) && requested > 0 ? requested : 1,
+      status === 'approved' || status === 'hidden' ? status : 'all');
+  }).catch(function () {});
 })();

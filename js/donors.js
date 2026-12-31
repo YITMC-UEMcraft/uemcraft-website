@@ -1,108 +1,75 @@
-/* ============================================================
-   donors.js — 捐赠者页（/donors/）
-   从 /api/donations.php?action=list 加载公开名单（仅昵称），
-   按月分组渲染。公开接口不含金额，页面也绝不渲染金额。
-   ============================================================ */
+/* 只显示公开昵称。统计按全部捐赠人次计算，名单按月合并相同昵称。 */
 (function () {
   'use strict';
 
-  var API_URL = '../api/donations.php';
+  const list = document.getElementById('donorList');
+  const status = document.getElementById('donorStatus');
+  const year = document.getElementById('donorYear');
+  const groups = new Map();
 
-  var listEl = document.getElementById('donorList');
-  if (!listEl) return;
-
-  function escapeHtml(str) {
-    if (window.UEMUtils && UEMUtils.escapeHtml) return UEMUtils.escapeHtml(str);
-    return String(str)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  /* '2026-10' → '2026 年 10 月' */
-  function formatMonth(month) {
-    var parts = String(month).split('-');
-    return parts[0] + ' 年 ' + parseInt(parts[1], 10) + ' 月';
-  }
-
-  /* 当前月份 'YYYY-MM' */
-  function currentMonth() {
-    var d = new Date();
-    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
-  }
-
-  function renderEmpty(html) {
-    listEl.innerHTML = '<div class="wall-empty">' + html + '</div>';
-  }
-
-  function renderStats(data) {
-    var months = {};
-    var thisMonth = currentMonth();
-    var thisMonthCount = 0;
-    for (var i = 0; i < data.length; i++) {
-      months[data[i].month] = true;
-      if (data[i].month === thisMonth) thisMonthCount++;
-    }
-    var statTotal = document.getElementById('statTotal');
-    var statMonths = document.getElementById('statMonths');
-    var statThisMonth = document.getElementById('statThisMonth');
-    if (statTotal) statTotal.textContent = String(data.length);
-    if (statMonths) statMonths.textContent = String(Object.keys(months).length);
-    if (statThisMonth) statThisMonth.textContent = String(thisMonthCount);
-  }
-
-  /* 按月分组渲染（服务端已按 month DESC 排序） */
-  function renderMonths(data) {
-    var groups = [];
-    var index = {};
-    for (var i = 0; i < data.length; i++) {
-      var item = data[i];
-      if (!index[item.month]) {
-        index[item.month] = { month: item.month, names: [] };
-        groups.push(index[item.month]);
+  function renderMonths() {
+    const months = document.createDocumentFragment();
+    for (const [month, names] of groups) {
+      if (year.value && !month.startsWith(year.value + '-')) continue;
+      const block = document.createElement('section');
+      block.className = 'donor-month';
+      block.innerHTML = '<div class="donor-month-head"><h3 class="donor-month-title"></h3>'
+        + '<span class="donor-month-count"></span></div><ul class="donor-chips"></ul>';
+      const [y, m] = month.split('-');
+      block.querySelector('h3').textContent = y + ' 年 ' + Number(m) + ' 月';
+      block.querySelector('.donor-month-count').textContent = names.size + ' 人';
+      const chips = block.querySelector('ul');
+      for (const name of names) {
+        const chip = document.createElement('li');
+        chip.className = 'donor-chip';
+        const label = document.createElement('span');
+        label.textContent = name;
+        chip.appendChild(label);
+        chips.appendChild(chip);
       }
-      // 同月同名去重，保证「N 人」是人数
-      if (index[item.month].names.indexOf(item.donor_name) === -1) {
-        index[item.month].names.push(item.donor_name);
-      }
+      months.appendChild(block);
     }
-
-    var html = '';
-    for (var g = 0; g < groups.length; g++) {
-      var group = groups[g];
-      var chips = '';
-      for (var n = 0; n < group.names.length; n++) {
-        chips += '<span class="donor-chip">' + escapeHtml(group.names[n]) + '</span>';
-      }
-      html += '<section class="donor-month">'
-            + '<div class="donor-month-head">'
-            + '<h3 class="donor-month-title">' + formatMonth(group.month) + '</h3>'
-            + '<span class="donor-month-count">' + group.names.length + ' 人</span>'
-            + '</div>'
-            + '<div class="donor-chips">' + chips + '</div>'
-            + '</section>';
-    }
-    listEl.innerHTML = html;
+    list.replaceChildren(months);
   }
 
-  function loadDonors() {
-    fetch(API_URL + '?action=list')
-      .then(function (res) { return res.json(); })
-      .then(function (json) {
-        if (!json || !json.success || !Array.isArray(json.data)) {
-          renderEmpty('加载失败，请刷新重试');
-          return;
-        }
-        renderStats(json.data);
-        if (json.data.length === 0) {
-          renderEmpty('暂无捐赠记录，敬请期待');
-          return;
-        }
-        renderMonths(json.data);
-      })
-      .catch(function () {
-        renderEmpty('加载失败，请刷新重试');
-      });
+  async function load() {
+    status.textContent = '正在加载捐赠名单…';
+    try {
+      const response = await fetch('/api/donations.php?action=list');
+      const json = await response.json();
+      if (!response.ok || !json.success || !Array.isArray(json.data)) throw new Error();
+
+      const now = new Date();
+      const current = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      const years = new Set();
+      let thisMonth = 0;
+      // 接口已按年月倒序排列，Map 和 Set 保留原次序。
+      for (const { month, donor_name } of json.data) {
+        if (month === current) thisMonth++;
+        years.add(month.slice(0, 4));
+        if (!groups.has(month)) groups.set(month, new Set());
+        groups.get(month).add(donor_name);
+      }
+      document.getElementById('statTotal').textContent = json.data.length;
+      document.getElementById('statMonths').textContent = groups.size;
+      document.getElementById('statThisMonth').textContent = thisMonth;
+      status.hidden = groups.size > 0;
+      if (!groups.size) {
+        status.textContent = '暂无捐赠记录，敬请期待';
+        return;
+      }
+      if (years.size > 1) {
+        for (const value of years) year.add(new Option(value + ' 年', value));
+        year.hidden = false;
+      }
+      renderMonths();
+    } catch (err) {
+      status.hidden = false;
+      status.innerHTML = '捐赠名单加载失败 <button class="btn btn-ghost btn-sm">重新加载</button>';
+      status.querySelector('button').addEventListener('click', load);
+    }
   }
 
-  loadDonors();
+  year.addEventListener('change', renderMonths);
+  load();
 })();

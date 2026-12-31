@@ -5,38 +5,23 @@
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
-  <title id="pageTitle">编辑服务器 — UEMCraft</title>
-  <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <title id="pageTitle">新增服务器 — UEMCraft</title>
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <script src="/js/admin-theme.js?v=f3054e8"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="css/shell.css?v=f3054e8">
+  <link rel="stylesheet" href="css/admin.css?v=f3054e8">
+  <link rel="stylesheet" href="css/edit.css?v=f3054e8">
 </head>
-<body>
-<script src="/js/components-admin.js?v=9a87c27"></script>
+<body class="admin-app admin-gated">
+<noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
+<script src="/js/components-admin.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
-
-
-
 
 <!-- ====== Main ====== -->
 <main id="main">
@@ -51,74 +36,78 @@
 
 <section class="section">
   <div class="container">
-    <form id="serverForm" class="admin-edit-form" novalidate>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="inputName">服务器名称 <span class="required">*</span></label>
-          <input type="text" id="inputName" class="form-input" placeholder="如：生存服" required maxlength="100">
+    <div id="editLoad" class="edit-load" role="status">
+      <span id="editLoadText">正在载入表单…</span>
+      <button id="editRetry" type="button" class="btn btn-ghost btn-sm" hidden>重新加载</button>
+    </div>
+    <form id="serverForm" class="admin-edit-form" method="post" novalidate hidden>
+      <fieldset class="edit-section">
+        <legend>连接信息</legend>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputName">服务器名称 <span class="required">*</span></label>
+            <input type="text" id="inputName" name="name" class="form-input" placeholder="例如 生存服" required maxlength="100">
+          </div>
+          <div class="form-group">
+            <label for="inputEdition">游戏版本</label>
+            <select id="inputEdition" name="edition" class="form-input">
+              <option value="java">Java 版</option>
+              <option value="bedrock">基岩版</option>
+            </select>
+            <small class="form-help">影响查询 API 端点和默认端口</small>
+          </div>
         </div>
-        <div class="form-group">
-          <label for="inputAddress">服务器地址 <span class="required">*</span></label>
-          <input type="text" id="inputAddress" class="form-input" placeholder="play.uemcraft.cn" required maxlength="255">
-          <small class="form-help">IP 或域名，通过 api.uemcraft.cn 查询状态</small>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputAddress">服务器地址 <span class="required">*</span></label>
+            <input type="text" id="inputAddress" name="address" autocapitalize="none" spellcheck="false" class="form-input" placeholder="play.uemcraft.cn" required maxlength="255">
+            <small class="form-help">填写 IP 或域名，端口请单独填写</small>
+          </div>
+          <div class="form-group">
+            <label for="inputPort">端口号</label>
+            <input type="number" id="inputPort" name="port" class="form-input" placeholder="默认 25565" min="0" max="65535">
+            <small class="form-help">留空使用默认端口</small>
+          </div>
         </div>
-      </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputNote">备注</label>
+            <input type="text" id="inputNote" name="note" class="form-input" placeholder="例如 1.21 主生存服" maxlength="255">
+          </div>
+        </div>
+      </fieldset>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label for="inputPort">端口号</label>
-          <input type="number" id="inputPort" class="form-input" placeholder="默认 25565" min="0" max="65535">
-          <small class="form-help">留空使用默认端口</small>
+      <fieldset class="edit-section">
+        <legend>展示设置</legend>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputFeatured">置顶</label>
+            <select id="inputFeatured" name="is_featured" class="form-input">
+              <option value="0">否</option>
+              <option value="1">是</option>
+            </select>
+            <small class="form-help">将替换当前首页展示的服务器</small>
+          </div>
+          <div class="form-group">
+            <label for="inputHideAddress">隐藏地址</label>
+            <select id="inputHideAddress" name="hide_address" class="form-input">
+              <option value="0">否</option>
+              <option value="1">是</option>
+            </select>
+            <small class="form-help">隐藏后前台不会展示真实地址</small>
+          </div>
+          <div class="form-group">
+            <label for="inputSortOrder">排序权重</label>
+            <input type="number" id="inputSortOrder" name="sort_order" max="2147483647" class="form-input" value="0" min="0">
+            <small class="form-help">数值越小越靠前</small>
+          </div>
         </div>
-        <div class="form-group">
-          <label for="inputEdition">游戏版本</label>
-          <select id="inputEdition" class="form-input">
-            <option value="java">Java 版</option>
-            <option value="bedrock">基岩版</option>
-          </select>
-          <small class="form-help">影响查询 API 端点和默认端口</small>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label for="inputNote">备注</label>
-          <input type="text" id="inputNote" class="form-input" placeholder="如：1.21 主生存服" maxlength="255">
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label for="inputFeatured">置顶</label>
-          <select id="inputFeatured" class="form-input">
-            <option value="0">否</option>
-            <option value="1">是</option>
-          </select>
-          <small class="form-help">置顶服务器显示在首页 Hero 徽章</small>
-        </div>
-        <div class="form-group">
-          <label for="inputHideAddress">隐藏地址</label>
-          <select id="inputHideAddress" class="form-input">
-            <option value="0">否</option>
-            <option value="1">是</option>
-          </select>
-          <small class="form-help">隐藏后前端不展示真实 IP，查询经由后端代理</small>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label for="inputSortOrder">排序权重</label>
-          <input type="number" id="inputSortOrder" class="form-input" value="0" min="0">
-          <small class="form-help">数值越小越靠前</small>
-        </div>
-      </div>
-
-      <span id="formMessage" class="wall-form-message" role="status" aria-live="polite"></span>
+      </fieldset>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary" id="saveBtn">保存</button>
+        <span id="formMessage" class="wall-form-message" role="status" aria-live="polite"></span>
         <a href="servers.html" class="btn btn-ghost">取消</a>
+        <button type="submit" class="btn btn-primary" id="saveBtn" aria-keyshortcuts="Control+S Meta+S" title="保存（Ctrl / ⌘ + S）">保存</button>
       </div>
     </form>
   </div>
@@ -126,14 +115,8 @@
 
 </main>
 
-
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/admin-edit.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/admin-auth.js?v=f3054e8"></script>
+<script defer src="/js/admin-edit.js?v=f3054e8"></script>
 </body>
 </html>

@@ -7,13 +7,6 @@ document.addEventListener('DOMContentLoaded', function () {
   var TEXTURE_KEY = 'uemcraft-texture';
   var TEXTURE_BASE = '/assets/img/background_textures/';
 
-  var settingsToggle = document.querySelector('.settings-toggle');
-  var settingsPanel  = document.querySelector('.settings-panel');
-  var mobileNav = document.querySelector('.mobile-nav');
-  var hamburger = document.querySelector('.hamburger');
-  var backdrop  = document.querySelector('.mobile-nav-backdrop');
-  var header = document.querySelector('.site-header');
-
   /* ---- 主题 ---- */
   function getTheme() {
     var stored = localStorage.getItem(THEME_KEY);
@@ -21,12 +14,13 @@ document.addEventListener('DOMContentLoaded', function () {
     return window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
   }
 
-  function setTheme(t) {
+  function setTheme(t, remember) {
     document.documentElement.setAttribute('data-theme', t);
-    document.documentElement.style.colorScheme = t;
-    localStorage.setItem(THEME_KEY, t);
+    document.documentElement.style.colorScheme = t === 'mc' ? 'dark' : t;
+    if (remember) localStorage.setItem(THEME_KEY, t);
     document.querySelectorAll('.theme-option').forEach(function (btn) {
       btn.classList.toggle('is-active', btn.dataset.themeTarget === t);
+      btn.setAttribute('aria-pressed', btn.dataset.themeTarget === t);
     });
   }
 
@@ -49,6 +43,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     document.querySelectorAll('.texture-option').forEach(function (btn) {
       btn.classList.toggle('is-active', btn.dataset.texture === (name || 'none'));
+      btn.setAttribute('aria-pressed', btn.dataset.texture === (name || 'none'));
     });
   }
 
@@ -56,46 +51,9 @@ document.addEventListener('DOMContentLoaded', function () {
   setTheme(getTheme());
   applyTexture(localStorage.getItem(TEXTURE_KEY) || 'none');
 
-  /* ---- 设置面板交互 ---- */
-  if (settingsToggle && settingsPanel) {
-    settingsToggle.addEventListener('click', function (e) {
-      e.stopPropagation();
-      // 打开设置时关闭移动导航
-      if (mobileNav && hamburger) {
-        mobileNav.classList.remove('is-open');
-        if (backdrop) backdrop.classList.remove('is-open');
-        hamburger.classList.remove('is-open');
-        hamburger.setAttribute('aria-expanded', 'false');
-        if (header) header.classList.remove('mobile-nav-open');
-        document.documentElement.style.overflow = '';
-        document.body.style.paddingRight = '';
-      }
-      var isOpen = settingsPanel.classList.toggle('is-open');
-      settingsPanel.setAttribute('aria-hidden', !isOpen);
-    });
-
-    // 点击外部关闭
-    document.addEventListener('click', function (e) {
-      if (settingsPanel.classList.contains('is-open') &&
-          !settingsPanel.contains(e.target) &&
-          !settingsToggle.contains(e.target)) {
-        settingsPanel.classList.remove('is-open');
-        settingsPanel.setAttribute('aria-hidden', 'true');
-      }
-    });
-
-    // ESC 关闭
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && settingsPanel.classList.contains('is-open')) {
-        settingsPanel.classList.remove('is-open');
-        settingsPanel.setAttribute('aria-hidden', 'true');
-      }
-    });
-  }
-
   // 主题按钮
   document.querySelectorAll('.theme-option').forEach(function (btn) {
-    btn.addEventListener('click', function () { setTheme(btn.dataset.themeTarget); });
+    btn.addEventListener('click', function () { setTheme(btn.dataset.themeTarget, true); });
   });
 
   // 纹理按钮

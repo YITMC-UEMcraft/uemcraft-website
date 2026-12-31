@@ -41,69 +41,79 @@ function resolveFolder($folder) {
     return $real;
 }
 
-/**
- * 检查图片是否被新闻、活动、作品引用
- * 返回引用列表，空数组表示未被引用
- */
+// 列表中的 name 是相对于当前图片目录的路径，可能包含子目录。
+function resolveImageFile($dir, $name) {
+    global $ALLOWED_EXT;
+    $path = realpath($dir . DIRECTORY_SEPARATOR . $name);
+    if (!$path || !is_file($path) || strpos($path, $dir . DIRECTORY_SEPARATOR) !== 0
+        || str_replace('\\', '/', substr($path, strlen($dir) + 1)) !== $name
+        || !in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), $ALLOWED_EXT, true)) {
+        json_response(['success' => false, 'error' => '图片不存在或路径非法'], 404);
+    }
+    return $path;
+}
+
+// 封面、正文、作品相册和 PCL 配置都可能引用图片。INSTR 按字面量查找，文件名中的 _ 和 % 不作通配符。
 function checkImageReferences($db, $imageUrl) {
+    $fields = [
+        'news'   => ['cover', 'content'],
+        'events' => ['cover', 'content'],
+        'works'  => ['cover', 'image', 'markdown', 'gallery_images'],
+        'docs'   => ['content'],
+        'pcl_cards' => ['rows_json', 'buttons_json'],
+        'pcl_vars'  => ['var_value'],
+    ];
     $refs = [];
-    $likePattern = '%' . $imageUrl . '%';
-
-    // 检查 news.cover
-    $stmt = $db->prepare("SELECT id, title FROM news WHERE cover = ?");
-    $stmt->execute([$imageUrl]);
-    while ($row = $stmt->fetch()) {
-        $refs[] = ['type' => 'news', 'id' => (int)$row['id'], 'title' => $row['title'], 'field' => 'cover'];
-    }
-
-    // 检查 news.content（Markdown 可能内嵌图片）
-    $stmt = $db->prepare("SELECT id, title FROM news WHERE content LIKE ?");
-    $stmt->execute([$likePattern]);
-    while ($row = $stmt->fetch()) {
-        // 避免重复（cover 已查过）
-        $exists = false;
-        foreach ($refs as $r) {
-            if ($r['type'] === 'news' && $r['id'] == $row['id'] && $r['field'] === 'content') {
-                $exists = true;
-                break;
+    $encoded = implode('/', array_map('rawurlencode', explode('/', $imageUrl)));
+    $paths = array_unique([$imageUrl, $encoded]);
+    foreach ($fields as $table => $columns) {
+        $title = ['pcl_cards' => 'name', 'pcl_vars' => 'var_key'][$table] ?? 'title';
+        $node = in_array($table, ['pcl_cards', 'pcl_vars'], true) ? 'pcl' : $table;
+        foreach ($columns as $column) {
+            $values = $paths;
+            if (in_array($column, ['gallery_images', 'rows_json', 'buttons_json'], true)) {
+                // JSON 数据中的斜杠可能被转义。
+                foreach ($paths as $path) {
+                    $values[] = str_replace('/', '\\/', $path);
+                }
+            }
+            $conditions = array_fill(0, count($values), "INSTR($column, ?) > 0");
+            $stmt = $db->prepare("SELECT id, $title AS title FROM $table WHERE " . implode(' OR ', $conditions));
+            $stmt->execute($values);
+            while ($row = $stmt->fetch()) {
+                $refs[] = ['type' => $node, 'id' => (int)$row['id'], 'title' => $row['title'], 'field' => $column];
             }
         }
-        if (!$exists) {
-            $refs[] = ['type' => 'news', 'id' => (int)$row['id'], 'title' => $row['title'], 'field' => 'content'];
-        }
     }
-
-    // 检查 events.cover
-    $stmt = $db->prepare("SELECT id, title FROM events WHERE cover = ?");
-    $stmt->execute([$imageUrl]);
-    while ($row = $stmt->fetch()) {
-        $refs[] = ['type' => 'events', 'id' => (int)$row['id'], 'title' => $row['title'], 'field' => 'cover'];
-    }
-
-    // 检查 works.cover
-    $stmt = $db->prepare("SELECT id, title FROM works WHERE cover = ?");
-    $stmt->execute([$imageUrl]);
-    while ($row = $stmt->fetch()) {
-        $refs[] = ['type' => 'works', 'id' => (int)$row['id'], 'title' => $row['title'], 'field' => 'cover'];
-    }
-
-    // 检查 works.image
-    $stmt = $db->prepare("SELECT id, title FROM works WHERE image = ?");
-    $stmt->execute([$imageUrl]);
-    while ($row = $stmt->fetch()) {
-        $exists = false;
-        foreach ($refs as $r) {
-            if ($r['type'] === 'works' && $r['id'] == $row['id']) {
-                $exists = true;
-                break;
-            }
-        }
-        if (!$exists) {
-            $refs[] = ['type' => 'works', 'id' => (int)$row['id'], 'title' => $row['title'], 'field' => 'image'];
-        }
-    }
-
     return $refs;
+}
+
+function ensureImageUnused($db, $user, $imageUrl, $operation) {
+    $refs = checkImageReferences($db, $imageUrl);
+    if (!$refs) return;
+
+    $types = ['news' => '新闻', 'events' => '活动', 'works' => '作品', 'docs' => '文档', 'pcl' => 'PCL'];
+    $fields = ['cover' => '封面', 'content' => '正文', 'image' => '大图', 'markdown' => '详情', 'gallery_images' => '相册',
+               'rows_json' => '卡片内容', 'buttons_json' => '卡片按钮', 'var_value' => '变量值'];
+    $permissions = userPermissions($user);
+    $descriptions = [];
+    $visible = [];
+    foreach ($refs as $ref) {
+        // 图片管理员未必能查看关联模块的草稿或内部文档。
+        if (!in_array($ref['type'], $permissions, true)) continue;
+        $ref['label'] = $types[$ref['type']] . '「' . $ref['title'] . '」的' . $fields[$ref['field']];
+        $visible[] = $ref;
+        $descriptions[] = $ref['label'];
+    }
+    $restricted = count($visible) < count($refs);
+    if ($restricted) $descriptions[] = '其他受限内容';
+    json_response([
+        'success' => false,
+        'error'   => '该图片正在被引用，无法' . $operation,
+        'refs'    => $visible,
+        'restricted' => $restricted,
+        'message' => '请先解除引用（' . implode('、', $descriptions) . '）',
+    ], 409);
 }
 
 try {
@@ -235,7 +245,8 @@ try {
 
     // ---- 删除图片 ----
     if ($action === 'delete') {
-        requireAdminNode(getSiteDb(), 'images');
+        $db = getSiteDb();
+        $user = requireAdminNode($db, 'images');
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             json_response(['success' => false, 'error' => '请使用 POST 请求'], 405);
         }
@@ -249,37 +260,8 @@ try {
         }
 
         $IMG_DIR = resolveFolder($folder);
-        $filePath = $IMG_DIR . '/' . $name;
-
-        // 安全检查：确保文件在目标目录内
-        $realPath = realpath($filePath);
-        if (!$realPath || strpos($realPath, $IMG_DIR) !== 0) {
-            json_response(['success' => false, 'error' => '文件不存在或路径非法'], 404);
-        }
-
-        if (!file_exists($realPath)) {
-            json_response(['success' => false, 'error' => '文件不存在'], 404);
-        }
-
-        // 引用检查
-        $imageUrl = '/assets/img/' . $folder . '/' . $name;
-        $db = getSiteDb();
-        $refs = checkImageReferences($db, $imageUrl);
-
-        if (!empty($refs)) {
-            $typeLabels = ['news' => '新闻', 'events' => '活动', 'works' => '作品'];
-            $refDescriptions = [];
-            foreach ($refs as $ref) {
-                $label = $typeLabels[$ref['type']] ?? $ref['type'];
-                $refDescriptions[] = $label . '「' . $ref['title'] . '」的' . $ref['field'] . '字段';
-            }
-            json_response([
-                'success' => false,
-                'error'   => '该图片正在被引用，无法删除',
-                'refs'    => $refs,
-                'message' => '引用来源：' . implode('；', $refDescriptions),
-            ], 409);
-        }
+        $realPath = resolveImageFile($IMG_DIR, $name);
+        ensureImageUnused($db, $user, '/assets/img/' . $folder . '/' . $name, '删除');
 
         // 执行删除
         if (!unlink($realPath)) {
@@ -291,7 +273,8 @@ try {
 
     // ---- 重命名图片 ----
     if ($action === 'rename') {
-        requireAdminNode(getSiteDb(), 'images');
+        $db = getSiteDb();
+        $user = requireAdminNode($db, 'images');
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             json_response(['success' => false, 'error' => '请使用 POST 请求'], 405);
         }
@@ -311,42 +294,19 @@ try {
         }
 
         $IMG_DIR = resolveFolder($folder);
-        $oldPath = $IMG_DIR . '/' . $name;
+        $realOldPath = resolveImageFile($IMG_DIR, $name);
+        if (strcasecmp(pathinfo($newName, PATHINFO_EXTENSION), pathinfo($realOldPath, PATHINFO_EXTENSION)) !== 0) {
+            json_response(['success' => false, 'error' => '重命名时请保留原图片扩展名'], 400);
+        }
+
+        // 仅变更文件名，保留原来的子目录，返回与 list 相同的相对路径。
+        $slash = strrpos($name, '/');
+        if ($slash !== false) $newName = substr($name, 0, $slash + 1) . $newName;
         $newPath = $IMG_DIR . '/' . $newName;
-
-        // 安全检查
-        $realOldPath = realpath($oldPath);
-        if (!$realOldPath || strpos($realOldPath, $IMG_DIR) !== 0) {
-            json_response(['success' => false, 'error' => '源文件不存在或路径非法'], 404);
-        }
-
-        if (!file_exists($realOldPath)) {
-            json_response(['success' => false, 'error' => '源文件不存在'], 404);
-        }
-
         if (file_exists($newPath)) {
             json_response(['success' => false, 'error' => '目标文件名已存在'], 409);
         }
-
-        // 引用检查
-        $oldUrl = '/assets/img/' . $folder . '/' . $name;
-        $db = getSiteDb();
-        $refs = checkImageReferences($db, $oldUrl);
-
-        if (!empty($refs)) {
-            $typeLabels = ['news' => '新闻', 'events' => '活动', 'works' => '作品'];
-            $refDescriptions = [];
-            foreach ($refs as $ref) {
-                $label = $typeLabels[$ref['type']] ?? $ref['type'];
-                $refDescriptions[] = $label . '「' . $ref['title'] . '」的' . $ref['field'] . '字段';
-            }
-            json_response([
-                'success' => false,
-                'error'   => '该图片正在被引用，无法重命名',
-                'refs'    => $refs,
-                'message' => '引用来源：' . implode('；', $refDescriptions),
-            ], 409);
-        }
+        ensureImageUnused($db, $user, '/assets/img/' . $folder . '/' . $name, '重命名');
 
         // 执行重命名
         if (!rename($realOldPath, $newPath)) {

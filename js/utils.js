@@ -29,10 +29,17 @@
     ta.style.position = 'fixed';
     ta.style.opacity = '0';
     document.body.appendChild(ta);
+    var previous = document.activeElement;
     ta.select();
-    try { document.execCommand('copy'); return Promise.resolve(); }
+    try {
+      if (!document.execCommand('copy')) throw new Error('复制失败');
+      return Promise.resolve();
+    }
     catch (e) { return Promise.reject(e); }
-    finally { document.body.removeChild(ta); }
+    finally {
+      ta.remove();
+      if (previous && previous.focus) previous.focus({ preventScroll: true });
+    }
   }
 
   /**

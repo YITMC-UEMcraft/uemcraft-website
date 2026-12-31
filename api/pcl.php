@@ -3,7 +3,7 @@
  * pcl.php — UEMCraft PCL2 主页卡片设计器 API
  * --------------------------------------------
  * 全部为管理接口（需管理员会话，权限节点：pcl）：
- *   GET  ?action=card_list                 卡片列表
+ *   GET  ?action=card_list&summary=1         卡片列表
  *   GET  ?action=card_detail&id=xxx        卡片详情
  *   POST ?action=card_create               新建卡片
  *   POST ?action=card_update               更新卡片
@@ -67,7 +67,8 @@ function validateRowsJson($raw) {
                     json_response(['success' => false, 'error' => '头图的 ' . $k . ' 必须是字符串'], 400);
                 }
             }
-            if (isset($row['height']) && $row['height'] !== '' && (intval($row['height']) < 60 || intval($row['height']) > 500)) {
+            $height = $row['height'] ?? '';
+            if (!in_array($height, [0, '0', ''], true) && (intval($height) < 60 || intval($height) > 500)) {
                 json_response(['success' => false, 'error' => '头图高度必须在 60-500 之间（0=默认）'], 400);
             }
         }
@@ -122,7 +123,7 @@ function validateButtonsJson($raw) {
             if ($logo === '') {
                 json_response(['success' => false, 'error' => '图标按钮必须填写矢量 Path 数据（logo_path）'], 400);
             }
-            if (mb_strlen($logo) > 4000) {
+            if (charCount($logo) > 4000) {
                 json_response(['success' => false, 'error' => 'logo_path 过长（最多 4000 字符）'], 400);
             }
             $btn['logo_path'] = $logo;
@@ -192,7 +193,11 @@ try {
     // ---- 卡片列表 ----
     if ($action === 'card_list') {
         requireAdminNode($db, 'pcl');
-        $rows = $db->query("SELECT * FROM pcl_cards ORDER BY sort_order ASC, id ASC")->fetchAll();
+        // 后台列表仅请求摘要。未指定 summary 的调用方继续收到完整记录。
+        $columns = ($_GET['summary'] ?? '') === '1'
+            ? 'id, name, kind, title, title_font_size, bare, merge_servers, buttons_align, enabled, sort_order, created_at, updated_at'
+            : '*';
+        $rows = $db->query("SELECT $columns FROM pcl_cards ORDER BY sort_order ASC, id ASC")->fetchAll();
         foreach ($rows as &$row) {
             $row = normalizeCardRow($row);
         }

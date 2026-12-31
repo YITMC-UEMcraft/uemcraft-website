@@ -51,21 +51,7 @@
      通用工具
      ============================================================ */
 
-  function esc(s) {
-    return Auth && Auth.escapeHtml ? Auth.escapeHtml(String(s == null ? '' : s))
-      : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
-  }
-
-  function showMessage(text, ok) {
-    var el = document.getElementById('formMessage') || document.getElementById('pageMessage');
-    if (!el) return;
-    el.textContent = text;
-    el.className = 'wall-form-message ' + (ok ? 'is-success' : 'is-error');
-    el.style.display = 'block';
-    if (ok) setTimeout(function () { el.style.display = 'none'; }, 2500);
-  }
+  var esc = Auth.escapeHtml;
 
   function confirmDelete(what) {
     return window.confirm('确定删除' + what + '吗？此操作不可恢复。');
@@ -88,48 +74,160 @@
 
   var varsCache = [];
 
-  function loadVars(cb) {
-    apiOk(API + '?action=var_list').then(function (res) {
-      varsCache = (res && res.data) || [];
-      if (cb) cb(varsCache);
-    }).catch(function (e) {
-      console.error('变量加载失败', e);
-      if (cb) cb([]);
+  function post(action, data) {
+    return apiOk(API + '?action=' + action, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
     });
   }
 
-  /* ============================================================
-     列表页：admin/pcl-cards.html
-     ============================================================ */
+  function retryPanel(wrap, error, retry) {
+    wrap.innerHTML = '<div class="wall-loading" role="alert">加载失败，' + esc(error.message)
+      + ' <button type="button" class="btn btn-ghost btn-sm">重新加载</button></div>';
+    wrap.querySelector('button').onclick = retry;
+  }
+
+  async function loadVars() {
+    var res = await apiOk(API + '?action=var_list');
+    if (!Array.isArray(res.data)) throw new Error('变量数据不完整');
+    varsCache = res.data;
+  }
 
   function initListPage() {
-    var cardsWrap = document.getElementById('cardsList');
-    if (!cardsWrap) return;
-
-    // tab 切换
-    var tabs = document.querySelectorAll('.admin-tab');
-    Array.prototype.forEach.call(tabs, function (tab) {
-      tab.addEventListener('click', function () {
-        Array.prototype.forEach.call(tabs, function (t) {
-          t.classList.toggle('is-active', t === tab);
-          t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
-        });
-        document.getElementById('tab-cards').classList.toggle('is-active', tab.dataset.tab === 'cards');
-        document.getElementById('tab-vars').classList.toggle('is-active', tab.dataset.tab === 'vars');
+    var tabs = Array.from(document.querySelectorAll('.admin-tab'));
+    function select(tab) {
+      tabs.forEach(function (t) {
+        t.classList.toggle('is-active', t === tab);
+        t.setAttribute('aria-selected', String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+        document.getElementById('tab-' + t.dataset.tab).classList.toggle('is-active', t === tab);
       });
+      history.replaceState(null, '', location.pathname + location.search + (tab.dataset.tab === 'vars' ? '#vars' : ''));
+    }
+    tabs.forEach(function (tab, i) {
+      tab.onclick = function () { select(tab); };
+      tab.onkeydown = function (e) {
+        var idx = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (idx == null) return;
+        e.preventDefault();
+        var next = tabs[(idx + tabs.length) % tabs.length];
+        select(next);
+        next.focus();
+      };
     });
-
+    select(tabs[location.hash === '#vars' ? 1 : 0]);
+    var wrap = document.getElementById('varsList');
+    var add = document.getElementById('varAddBtn');
+    async function reload() {
+      wrap.innerHTML = '<div class="wall-loading">正在加载变量…</div>';
+      try {
+        await loadVars();
+        wrap.replaceChildren();
+        varsCache.forEach(renderVarRow);
+        countVars();
+        add.disabled = false;
+      } catch (e) { retryPanel(wrap, e, reload); }
+    }
+    add.onclick = function () { renderVarRow(null); };
+    Auth.guardChanges(function () { return !!wrap.querySelector('.is-dirty'); },
+      function () { return !!document.querySelector('.admin-list [aria-busy="true"]'); });
     loadCards();
-    loadVars(renderVars);
-    document.getElementById('varAddBtn').addEventListener('click', function () {
-      renderVarRow(null); // 追加一张空白编辑卡
-    });
+    reload();
+  }
+
+  function countVars() {
+    var wrap = document.getElementById('varsList');
+    Auth.setText('varCount', wrap.querySelectorAll('[data-id]').length);
+    if (!wrap.children.length) wrap.innerHTML = '<div class="wall-loading">还没有自定义变量。</div>';
+  }
+
+  function renderVarRow(v) {
+    var wrap = document.getElementById('varsList');
+    if (wrap.querySelector('.wall-loading')) wrap.replaceChildren();
+    var el = document.createElement('form');
+    el.className = 'admin-card';
+    el.autocomplete = 'off';
+    if (v) el.dataset.id = v.id;
+    el.innerHTML = '<div class="form-row">'
+      + '<label>键名 {%key%}<input class="form-input v-key" required maxlength="64" pattern="[a-zA-Z0-9_]+" title="字母、数字或下划线" placeholder="字母、数字或下划线"></label>'
+      + '<label>说明<input class="form-input v-label" maxlength="100"></label>'
+      + '<label>值<input class="form-input v-value" maxlength="500"></label>'
+      + '<label>排序<input type="number" class="form-input v-sort"></label></div>'
+      + '<div class="admin-card-actions">'
+      + '<button class="btn btn-primary btn-sm v-save">' + (v ? '保存' : '添加') + '</button>'
+      + '<button type="button" class="btn btn-ghost btn-sm ' + (v ? 'admin-btn-danger v-del">删除' : 'v-cancel">取消') + '</button></div>';
+    var key = el.querySelector('.v-key');
+    var label = el.querySelector('.v-label');
+    var value = el.querySelector('.v-value');
+    var sort = el.querySelector('.v-sort');
+    var save = el.querySelector('.v-save');
+    var remove = el.querySelector('button[type=button]');
+    key.value = v ? v.var_key : '';
+    label.value = v ? v.var_label : '';
+    value.value = v ? v.var_value : '';
+    sort.value = v ? v.sort_order : 0;
+    wrap.appendChild(el);
+    if (!v) key.focus();
+
+    function collectVar() {
+      return { id: v ? v.id : undefined, var_key: key.value, var_label: label.value,
+        var_value: value.value, sort_order: +sort.value || 0 };
+    }
+    var baseline = JSON.stringify(collectVar());
+    el.oninput = function () {
+      var dirty = baseline !== JSON.stringify(collectVar());
+      el.classList.toggle('is-dirty', dirty);
+      save.disabled = !!v && !dirty;
+    };
+    el.oninput();
+    function busy(on) {
+      el.inert = on;
+      el.setAttribute('aria-busy', String(on));
+      remove.disabled = on;
+      save.disabled = on;
+      if (!on) el.oninput();
+    }
+
+    el.onsubmit = async function (e) {
+      e.preventDefault();
+      if (save.disabled) return;
+      var data = collectVar();
+      busy(true);
+      try {
+        var res = await post(v ? 'var_update' : 'var_create', data);
+        if (!v) {
+          data.id = res.data.id;
+          el.dataset.id = data.id;
+          remove.classList.replace('v-cancel', 'v-del');
+          remove.classList.add('admin-btn-danger');
+          remove.textContent = '删除';
+          save.textContent = '保存';
+          countVars();
+        }
+        v = data;
+        baseline = JSON.stringify(v);
+        Auth.toast('已保存变量 ' + v.var_key, 'success');
+      } catch (err) { Auth.toast('保存失败，' + err.message, 'error'); }
+      finally { busy(false); }
+    };
+    remove.onclick = async function () {
+      if (v) {
+        if (!confirmDelete('变量「' + v.var_key + '」')) return;
+        busy(true);
+        try { await post('var_delete', { id: v.id }); }
+        catch (err) { busy(false); Auth.toast('删除失败，' + err.message, 'error'); return; }
+        Auth.toast('已删除变量', 'success');
+      }
+      el.remove();
+      countVars();
+    };
   }
 
   function loadCards() {
     var wrap = document.getElementById('cardsList');
-    apiOk(API + '?action=card_list').then(function (res) {
-      var rows = (res && res.data) || [];
+    wrap.innerHTML = '<div class="wall-loading">正在加载卡片…</div>';
+    apiOk(API + '?action=card_list&summary=1').then(function (res) {
+      var rows = res.data;
+      if (!Array.isArray(rows)) throw new Error('卡片数据不完整');
       var cnt = document.getElementById('cardCount');
       if (cnt) cnt.textContent = rows.length;
       if (!rows.length) {
@@ -156,100 +254,27 @@
           + '</div></div>';
       }).join('');
 
-      Array.prototype.forEach.call(wrap.querySelectorAll('.btn-del-card'), function (btn) {
-        btn.addEventListener('click', function () {
-          var id = btn.closest('.admin-card').dataset.id;
-          if (!confirmDelete('这张卡片')) return;
-          apiOk(API + '?action=card_delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: +id }) })
-            .then(loadCards).catch(function (e) { showMessage('删除失败：' + e.message, false); });
-        });
+      wrap.querySelectorAll('.btn-del-card').forEach(function (btn) {
+        btn.onclick = async function () {
+          var card = btn.closest('.admin-card');
+          if (!confirmDelete('卡片「' + card.querySelector('.admin-card-title').textContent + '」')) return;
+          btn.disabled = true;
+          card.setAttribute('aria-busy', 'true');
+          try {
+            await post('card_delete', { id: +card.dataset.id });
+            card.remove();
+            Auth.toast('已删除卡片', 'success');
+            cnt.textContent = wrap.children.length;
+            if (!wrap.children.length) wrap.innerHTML = '<div class="wall-loading">还没有卡片，可以新建一张。</div>';
+          } catch (e) {
+            btn.disabled = false;
+            card.removeAttribute('aria-busy');
+            Auth.toast('删除失败，' + e.message, 'error');
+          }
+        };
       });
-    }).catch(function (e) {
-      wrap.innerHTML = '<div class="wall-loading">加载失败：' + esc(e.message) + '</div>';
-    });
+    }).catch(function (e) { retryPanel(wrap, e, loadCards); });
   }
-
-  function renderVars(list) {
-    var wrap = document.getElementById('varsList');
-    if (!wrap) return;
-    var cnt = document.getElementById('varCount');
-    if (cnt) cnt.textContent = list.length;
-    if (!list.length) {
-      wrap.innerHTML = '<div class="wall-loading">还没有自定义变量。</div>';
-      return;
-    }
-    wrap.innerHTML = '';
-    list.forEach(function (v) { renderVarRow(v); });
-  }
-
-  /** 变量行内编辑卡；传 null 时为新建空白行 */
-  function renderVarRow(v) {
-    var wrap = document.getElementById('varsList');
-    if (!wrap) return;
-    if (wrap.querySelector('.wall-loading')) wrap.innerHTML = '';
-    var isNew = !v;
-    var el = document.createElement('div');
-    el.className = 'admin-card';
-    el.innerHTML = '<div class="admin-card-body">'
-      + '<div class="form-row">'
-      + '<div class="form-group"><label class="form-label">键名 {%key%}</label>'
-      + '<input type="text" class="form-input v-key" value="' + esc(v ? v.var_key : '') + '" placeholder="字母/数字/下划线"></div>'
-      + '<div class="form-group"><label class="form-label">说明</label>'
-      + '<input type="text" class="form-input v-label" value="' + esc(v ? v.var_label : '') + '"></div>'
-      + '<div class="form-group form-group-grow"><label class="form-label">值</label>'
-      + '<input type="text" class="form-input v-value" value="' + esc(v ? v.var_value : '') + '" maxlength="500"></div>'
-      + '<div class="form-group"><label class="form-label">排序</label>'
-      + '<input type="number" class="form-input v-sort" value="' + (v ? v.sort_order : 0) + '"></div>'
-      + '</div></div>'
-      + '<div class="admin-card-actions">'
-      + '<button type="button" class="btn btn-primary btn-sm v-save">' + (isNew ? '添加' : '保存') + '</button>'
-      + (isNew
-          ? '<button type="button" class="btn btn-ghost btn-sm v-cancel">取消</button>'
-          : '<button type="button" class="btn btn-ghost btn-sm admin-btn-danger v-del">删除</button>')
-      + '</div>';
-    wrap.appendChild(el);
-
-    function collect() {
-      return {
-        id: v ? v.id : undefined,
-        var_key: el.querySelector('.v-key').value.trim(),
-        var_label: el.querySelector('.v-label').value.trim(),
-        var_value: el.querySelector('.v-value').value,
-        sort_order: +el.querySelector('.v-sort').value || 0
-      };
-    }
-
-    el.querySelector('.v-save').addEventListener('click', function () {
-      var data = collect();
-      if (!data.var_key) { showMessage('键名不能为空', false); return; }
-      var action = v ? 'var_update' : 'var_create';
-      apiOk(API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-        .then(function () {
-          showMessage('已保存', true);
-          loadVars(renderVars);
-        }).catch(function (e) { showMessage('保存失败：' + e.message, false); });
-    });
-    var del = el.querySelector('.v-del');
-    if (del) {
-      del.addEventListener('click', function () {
-        if (!confirmDelete('这个变量')) return;
-        apiOk(API + '?action=var_delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: v.id }) })
-          .then(function () { loadVars(renderVars); })
-          .catch(function (e) { showMessage('删除失败：' + e.message, false); });
-      });
-    }
-    var cancel = el.querySelector('.v-cancel');
-    if (cancel) {
-      cancel.addEventListener('click', function () {
-        el.remove();
-        if (!wrap.children.length) renderVars(varsCache);
-      });
-    }
-  }
-
-  /* ============================================================
-     设计器页：admin/pcl-cards-edit.html
-     ============================================================ */
 
   var editId = null;
   var state = { name: '', kind: 'server', title: '', title_font_size: 0, bare: 0, merge_servers: 0, buttons_align: 'left', enabled: 1, sort_order: 0, rows: [], buttons: [] };
@@ -302,64 +327,93 @@
     return m;
   }
 
-  function initEditPage() {
-    var form = document.getElementById('cardForm');
-    if (!form) return;
-
-    loadVars(function (vars) {
-      vars.forEach(function (v) { sampleVarMap[v.var_key] = v.var_value || v.var_key; });
-      fillInserters();
-      renderRows();
-      renderButtons();
-      updatePreview();
-    });
-
-    syncMergeVisibility();
-
-    editId = new URLSearchParams(location.search).get('id');
-    if (editId) {
-      apiOk(API + '?action=card_detail&id=' + editId).then(function (res) {
-        var c = res.data;
-        state.name = c.name; state.kind = c.kind; state.title = c.title;
-        state.title_font_size = +c.title_font_size || 0;
-        state.bare = +c.bare || 0;
-        state.merge_servers = +c.merge_servers || 0;
-        state.buttons_align = c.buttons_align || 'left';
-        state.enabled = c.enabled; state.sort_order = c.sort_order;
-        state.rows = safeJson(c.rows_json, []);
-        state.buttons = safeJson(c.buttons_json, []);
-        document.getElementById('fName').value = state.name;
-        document.getElementById('fKind').value = state.kind;
-        document.getElementById('fTitle').value = state.title;
-        document.getElementById('fTitleSize').value = state.title_font_size || '';
-        document.getElementById('fBare').value = String(state.bare);
-        document.getElementById('fMerge').value = String(state.merge_servers);
-        document.getElementById('fButtonsAlign').value = state.buttons_align;
-        document.getElementById('fEnabled').value = String(state.enabled);
-        document.getElementById('fSort').value = state.sort_order;
-        document.getElementById('pageTitle').textContent = '编辑卡片';
-        document.getElementById('crumbLeaf').textContent = '编辑卡片';
-        syncMergeVisibility();
-        renderRows(); renderButtons(); updatePreview();
-      }).catch(function (e) { showMessage('加载卡片失败：' + e.message, false); });
+  function parseItems(json) {
+    var items;
+    try { items = JSON.parse(json); } catch (e) { /* 由下方统一提示 */ }
+    if (!Array.isArray(items) || items.some(function (x) { return !x || typeof x !== 'object' || Array.isArray(x); })) {
+      throw new Error('卡片内容格式异常，已停止编辑以保护原始数据');
     }
+    return items;
+  }
+
+  async function initEditPage() {
+    var form = document.getElementById('cardForm');
+    var save = form.querySelector('button[type=submit]');
+    var message = document.getElementById('formMessage');
+    var saving = false;
+    editId = new URLSearchParams(location.search).get('id');
+    if (editId !== null && (!/^[1-9]\d*$/.test(editId) || !Number.isSafeInteger(+editId))) throw new Error('卡片编号无效');
+    var results = await Promise.all([loadVars(), editId && apiOk(API + '?action=card_detail&id=' + editId)]);
+    varsCache.forEach(function (v) { sampleVarMap[v.var_key] = v.var_value; });
+    if (editId) {
+      var c = results[1].data;
+      if (!c || +c.id !== +editId || !['standalone', 'server'].includes(c.kind)) throw new Error('卡片数据不完整');
+      state.name = c.name;
+      state.kind = c.kind;
+      state.title = c.title;
+      state.title_font_size = +c.title_font_size || 0;
+      state.bare = +c.bare || 0;
+      state.merge_servers = +c.merge_servers || 0;
+      state.buttons_align = c.buttons_align || 'left';
+      state.enabled = +c.enabled;
+      state.sort_order = +c.sort_order;
+      state.rows = parseItems(c.rows_json);
+      state.buttons = parseItems(c.buttons_json);
+      document.getElementById('fName').value = state.name;
+      document.getElementById('fKind').value = state.kind;
+      document.getElementById('fTitle').value = state.title;
+      document.getElementById('fTitleSize').value = state.title_font_size || '';
+      document.getElementById('fBare').value = String(state.bare);
+      document.getElementById('fMerge').value = String(state.merge_servers);
+      document.getElementById('fButtonsAlign').value = state.buttons_align;
+      document.getElementById('fEnabled').value = String(state.enabled);
+      document.getElementById('fSort').value = state.sort_order;
+      document.getElementById('pageTitle').textContent = '编辑卡片';
+      document.getElementById('crumbLeaf').textContent = '编辑卡片';
+    }
+    collect();
+    syncMergeVisibility();
+    fillInserters();
+    renderRows();
+    renderButtons();
+    updatePreview();
+    var baseline = JSON.stringify(state);
+    function updateHint() {
+      if (saving) return;
+      var changed = dirty();
+      var hint = changed ? '有未保存的更改' : 'Ctrl / ⌘ + S 保存';
+      if (hint !== message.textContent) Auth.showMessage(message, hint, changed ? 'info' : '');
+    }
+    form.addEventListener('input', updateHint);
+    form.addEventListener('click', function (e) {
+      if (e.target.closest('#addRowBtn, #addBtnBtn, .row-editor-ops')) updateHint();
+    });
+    function dirty() { return baseline !== JSON.stringify(state); }
+    Auth.guardChanges(dirty, function () { return saving; });
+    document.getElementById('cardLoad').hidden = true;
+    form.hidden = false;
+    document.getElementById('previewPanel').hidden = false;
+    document.getElementById('copyPreview').onclick = async function () {
+      try {
+        await window.UEMUtils.copyText(document.getElementById('xamlPreview').textContent);
+        Auth.toast('已复制 XAML 预览', 'success');
+      } catch (e) { Auth.toast('复制失败，请手动选择预览代码复制', 'error'); }
+    };
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!saving && !e.repeat && !e.isComposing && !document.querySelector('dialog[open], .drawer-open')) form.requestSubmit();
+      }
+    });
 
     ['fName', 'fKind', 'fTitle', 'fTitleSize', 'fBare', 'fMerge', 'fButtonsAlign', 'fEnabled', 'fSort'].forEach(function (id) {
       document.getElementById(id).addEventListener('input', function () {
-        state.name = document.getElementById('fName').value;
-        state.kind = document.getElementById('fKind').value;
-        state.title = document.getElementById('fTitle').value;
-        state.title_font_size = +document.getElementById('fTitleSize').value || 0;
-        state.bare = +document.getElementById('fBare').value ? 1 : 0;
-        state.buttons_align = document.getElementById('fButtonsAlign').value || 'left';
-        state.enabled = +document.getElementById('fEnabled').value;
-        state.sort_order = +document.getElementById('fSort').value || 0;
+        collect();
         if (id === 'fKind') {
           syncMergeVisibility();
           if (state.kind !== 'server') document.getElementById('fMerge').value = '0';
           fillInserters(); renderRows(); renderButtons();
         }
-        state.merge_servers = state.kind === 'server' ? (+document.getElementById('fMerge').value ? 1 : 0) : 0;
         if (id === 'fMerge') { fillInserters(); renderButtons(); }
         updatePreview();
       });
@@ -374,10 +428,11 @@
       renderButtons(); updatePreview();
     });
 
-    form.addEventListener('submit', function (e) {
+    form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (saving) return;
       collect();
-      if (!state.name.trim()) { showMessage('内部名称必填', false); return; }
+      if (!state.name.trim()) { Auth.toast('请填写内部名称', 'error'); document.getElementById('fName').focus(); return; }
       var payload = {
         id: editId ? +editId : undefined,
         name: state.name.trim(), kind: state.kind, title: state.title,
@@ -387,19 +442,24 @@
         enabled: state.enabled, sort_order: state.sort_order
       };
       var action = editId ? 'card_update' : 'card_create';
-      apiOk(API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-        .then(function () {
-          showMessage('已保存', true);
-          setTimeout(function () { location.href = 'pcl-cards.html'; }, 800);
-        }).catch(function (e) { showMessage('保存失败：' + e.message, false); });
+      saving = true;
+      form.inert = true;
+      save.disabled = true;
+      Auth.showMessage(message, '正在保存…');
+      try {
+        await post(action, payload);
+        baseline = JSON.stringify(state);
+        saving = false;
+        Auth.showMessage(message, '已保存', 'success');
+        location.replace('pcl-cards.html');
+      } catch (e) {
+        saving = false;
+        form.inert = false;
+        save.disabled = false;
+        Auth.showMessage(message, '保存失败，' + e.message, 'error');
+        message.scrollIntoView({ block: 'nearest' });
+      }
     });
-  }
-
-  function safeJson(s, dflt) {
-    try {
-      var v = JSON.parse(s);
-      return Array.isArray(v) ? v : dflt;
-    } catch (e) { return dflt; }
   }
 
   /** 合并模式仅 kind=server 有效：独立卡隐藏合并开关 */
@@ -426,7 +486,7 @@
 
   function fillInserters() {
     var keys = availableKeys('title');
-    Array.prototype.forEach.call(document.querySelectorAll('.insert-select'), function (sel) {
+    Array.prototype.forEach.call(document.querySelectorAll('#cardForm .insert-select[data-target]'), function (sel) {
       sel.innerHTML = '<option value="">插入 {%key%}…</option>'
         + keys.map(function (k) {
             return '<option value="{%' + k[0] + '%}">{' + '%' + k[0] + '%} — ' + esc(k[1]) + '</option>';
@@ -438,25 +498,29 @@
   document.addEventListener('change', function (e) {
     var sel = e.target.closest && e.target.closest('.insert-select');
     if (!sel || !sel.value) return;
-    var target = document.getElementById(sel.dataset.target);
-    if (target) {
-      var pos = target.selectionStart != null ? target.selectionStart : target.value.length;
-      target.value = target.value.slice(0, pos) + sel.value + target.value.slice(pos);
-      target.dispatchEvent(new Event('input', { bubbles: true }));
-      target.focus();
-    } else {
-      // 行/按钮字段：插入到同一 .insert-bar 里的输入框，再走 input 事件同步 state
-      var bar = sel.closest('.insert-bar');
-      var input = bar && bar.querySelector('input.form-input');
-      if (input) {
-        var pos2 = input.selectionStart != null ? input.selectionStart : input.value.length;
-        input.value = input.value.slice(0, pos2) + sel.value + input.value.slice(pos2);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.focus();
-      }
-    }
+    var target = sel.closest('.insert-bar').querySelector('input');
+    var token = sel.value;
     sel.value = '';
+    if (!target) return;
+    if (target.maxLength >= 0 && target.value.length - (target.selectionEnd - target.selectionStart) + token.length > target.maxLength) {
+      Auth.toast('插入后将超过字数限制', 'error');
+      return;
+    }
+    target.setRangeText(token, target.selectionStart, target.selectionEnd, 'end');
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+    target.focus();
   });
+
+  function labelEditors(wrap) {
+    wrap.querySelectorAll('.form-group').forEach(function (group, i) {
+      var label = group.querySelector('.form-label');
+      var field = group.querySelector('.form-input');
+      if (!label || !field) return;
+      field.id = wrap.id + '-field-' + i;
+      label.htmlFor = field.id;
+      if (!label.textContent.trim()) label.textContent = '图标来源';
+    });
+  }
 
   /* ---- 内容行编辑器 ---- */
 
@@ -586,19 +650,20 @@
 
       return '<div class="row-editor" data-index="' + i + '">'
         + '<div class="row-editor-head">'
-        + '<select class="form-input r-type" data-index="' + i + '">'
+        + '<select aria-label="内容行类型" class="form-input r-type" data-index="' + i + '">'
         + [['list_item', '列表项'], ['text', '文本'], ['hint', '提示'], ['status_dot', '状态点'], ['image', '图片'], ['divider', '分割线'], ['header_image', '头图（三线夹图）'], ['notice', '公告条'], ['footer', '页脚封底']].map(function (t) {
             return '<option value="' + t[0] + '"' + (row.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>';
           }).join('')
         + '</select>'
         + '<div class="row-editor-ops">'
-        + '<button type="button" class="btn btn-ghost btn-sm r-up"' + (i === 0 ? ' disabled' : '') + '>↑</button>'
-        + '<button type="button" class="btn btn-ghost btn-sm r-down"' + (i === state.rows.length - 1 ? ' disabled' : '') + '>↓</button>'
+        + '<button type="button" aria-label="上移" class="btn btn-ghost btn-sm r-up"' + (i === 0 ? ' disabled' : '') + '>↑</button>'
+        + '<button type="button" aria-label="下移" class="btn btn-ghost btn-sm r-down"' + (i === state.rows.length - 1 ? ' disabled' : '') + '>↓</button>'
         + '<button type="button" class="btn btn-ghost btn-sm admin-btn-danger r-del">删除</button>'
         + '</div></div>'
         + fields
         + '</div>';
     }).join('');
+    labelEditors(wrap);
     bindRowEvents();
   }
 
@@ -676,8 +741,8 @@
       return '<div class="row-editor" data-index="' + i + '">'
         + '<div class="row-editor-head"><span class="text-muted">按钮 ' + (i + 1) + '</span>'
         + '<div class="row-editor-ops">'
-        + '<button type="button" class="btn btn-ghost btn-sm r-up"' + (i === 0 ? ' disabled' : '') + '>↑</button>'
-        + '<button type="button" class="btn btn-ghost btn-sm r-down"' + (i === state.buttons.length - 1 ? ' disabled' : '') + '>↓</button>'
+        + '<button type="button" aria-label="上移" class="btn btn-ghost btn-sm r-up"' + (i === 0 ? ' disabled' : '') + '>↑</button>'
+        + '<button type="button" aria-label="下移" class="btn btn-ghost btn-sm r-down"' + (i === state.buttons.length - 1 ? ' disabled' : '') + '>↓</button>'
         + '<button type="button" class="btn btn-ghost btn-sm admin-btn-danger r-del">删除</button>'
         + '</div></div>'
         + '<div class="form-row">'
@@ -704,7 +769,7 @@
         + (isIcon
             ? '<div class="form-row">'
               + '<div class="form-group form-group-grow"><label class="form-label">矢量 Path 数据（Logo，如 M8 9.5a1.5 1.5 0 1 0 0-3 …）</label>'
-              + '<textarea class="form-input b-logo" data-index="' + i + '" rows="2">' + esc(btn.logo_path || '') + '</textarea></div>'
+              + '<textarea class="form-input b-logo" required maxlength="4000" data-index="' + i + '" rows="2">' + esc(btn.logo_path || '') + '</textarea></div>'
               + '<div class="form-group"><label class="form-label">图标缩放（0.1-5，默认 1）</label>'
               + '<input type="number" class="form-input b-scale" data-index="' + i + '" value="' + (btn.logo_scale != null && btn.logo_scale !== '' ? btn.logo_scale : '') + '" min="0.1" max="5" step="0.1"></div>'
               + '<div class="form-group"><label class="form-label">ToolTip（可选）</label>'
@@ -726,6 +791,7 @@
         + '</div>'
         + '</div>';
     }).join('');
+    labelEditors(wrap);
     bindBtnEvents();
   }
 
@@ -1087,7 +1153,10 @@
     if (!Auth) { location.href = 'login.html'; return; }
     Auth.requireAuth('pcl').then(function () {
       if (document.getElementById('cardsList')) initListPage();
-      else if (document.getElementById('cardForm')) initEditPage();
-    }).catch(function () {});
+      else return initEditPage();
+    }).catch(function (e) {
+      var panel = document.getElementById('cardLoad');
+      if (panel && !e.redirected) retryPanel(panel, e, function () { location.reload(); });
+    });
   });
 })();

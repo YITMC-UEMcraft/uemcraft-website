@@ -3,16 +3,17 @@
  * ---------------------------------
  * 从 API 加载作品列表，渲染卡片网格，提供 Lightbox 预览和下载。
  * 支持分类筛选按钮（从后端数据动态生成）。
- * 依赖：main.js（全局工具函数）
+ * 依赖：utils.js、lightbox.js
  */
 (function () {
   'use strict';
 
-  var API_URL = '../api/works.php';
+  var API_URL = '/api/works.php';
+  var escapeHtml = window.UEMUtils.escapeHtml;
   var gridEl = document.getElementById('worksGrid');
   var filterEl = document.getElementById('galleryFilter');
   var allWorks = [];
-  var displayedWorks = [];
+  var previewWorks = [];
   var currentCategory = '';
 
   if (!gridEl) return;
@@ -24,16 +25,18 @@
     fetch(API_URL + '?action=list')
       .then(function (res) { return res.json(); })
       .then(function (json) {
-        if (!json.success || !json.data || json.data.length === 0) {
+        if (!json.success || !Array.isArray(json.data)) throw new Error('作品列表异常');
+        if (!json.data.length) {
           gridEl.innerHTML = '<div class="wall-empty">暂无作品，敬请期待</div>';
           return;
         }
         allWorks = json.data;
         buildFilters(allWorks);
-        renderGrid(allWorks);
+        filterWorks();
       })
       .catch(function () {
-        gridEl.innerHTML = '<div class="wall-empty">加载失败，请刷新重试</div>';
+        gridEl.innerHTML = '<div class="wall-empty" role="alert">作品加载失败 <button class="btn btn-outline btn-sm">重新加载</button></div>';
+        gridEl.querySelector('button').addEventListener('click', loadWorks);
       });
   }
 
@@ -41,7 +44,7 @@
   function buildFilters(works) {
     if (!filterEl) return;
 
-    var catMap = {};
+    var catMap = Object.create(null);
     works.forEach(function (w) {
       if (w.category) catMap[w.category] = (catMap[w.category] || 0) + 1;
     });
@@ -52,10 +55,12 @@
       return;
     }
 
-    var html = '<button class="gallery-filter-btn is-active" data-category="">全部</button>';
+    var category = new URLSearchParams(location.search).get('category');
+    if (category && catMap[category]) currentCategory = category;
+    var html = '<button class="gallery-filter-btn" data-category="">全部<span class="gallery-filter-count">' + works.length + '</span></button>';
     categories.forEach(function (cat) {
       html += '<button class="gallery-filter-btn" data-category="' + escapeHtml(cat) + '">'
-        + escapeHtml(cat) + '<span class="gallery-filter-count">' + catMap[cat] + '</span></button>';
+        + '<span class="gallery-filter-label">' + escapeHtml(cat) + '</span><span class="gallery-filter-count">' + catMap[cat] + '</span></button>';
     });
     filterEl.innerHTML = html;
 
@@ -66,34 +71,52 @@
       if (cat === currentCategory) return;
       currentCategory = cat;
 
-      filterEl.querySelectorAll('.gallery-filter-btn').forEach(function (b) { b.classList.remove('is-active'); });
-      btn.classList.add('is-active');
-
-      var filtered = cat ? allWorks.filter(function (w) { return w.category === cat; }) : allWorks;
-      renderGrid(filtered);
+      var url = new URL(location.href);
+      if (cat) url.searchParams.set('category', cat);
+      else url.searchParams.delete('category');
+      history.replaceState(history.state, '', url);
+      filterWorks();
     });
+  }
+
+  function filterWorks() {
+    filterEl.querySelectorAll('.gallery-filter-btn').forEach(function (button) {
+      var active = button.dataset.category === currentCategory;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active);
+    });
+    var works = currentCategory
+      ? allWorks.filter(function (w) { return w.category === currentCategory; }) : allWorks;
+    document.getElementById('worksStatus').textContent = (currentCategory || '全部') + '，共 ' + works.length + ' 件作品';
+    renderGrid(works);
   }
 
   // ---- 渲染卡片网格 ----
   function renderGrid(works) {
-    displayedWorks = works;
+    previewWorks = [];
     if (works.length === 0) {
       gridEl.innerHTML = '<div class="wall-empty">该分类下暂无作品</div>';
       return;
     }
     var html = '';
     for (var i = 0; i < works.length; i++) {
-      html += renderWorkCard(works[i], i);
+      html += renderWorkCard(works[i]);
     }
     gridEl.innerHTML = html;
   }
-  function renderWorkCard(item, index) {
+  function renderWorkCard(item) {
     var cover = item.cover || item.image || '';
     var title = escapeHtml(item.title);
     var desc = escapeHtml(item.description || '');
     var author = escapeHtml(item.author || '');
     var category = escapeHtml(item.category || '');
     var detailUrl = 'detail.html?id=' + encodeURIComponent(item.id);
+    if (currentCategory) detailUrl += '&amp;category=' + encodeURIComponent(currentCategory);
+    var preview = '';
+    if (cover && window.UEMLightbox) {
+      var index = previewWorks.push(item) - 1;
+      preview = '<button class="works-preview" data-index="' + index + '" aria-haspopup="dialog" aria-label="预览 ' + title + '">预览</button>';
+    }
 
     // 底部信息行：作者 + 分类徽章（右侧）
     var footerParts = [];
@@ -108,17 +131,17 @@
       ? '<p class="works-card-desc">' + desc + '</p>'
       : '';
 
-    return '<a href="' + detailUrl + '" class="works-card" data-index="' + index + '" data-id="' + item.id + '">'
+    return '<div class="works-tile"><a href="' + detailUrl + '" class="works-card" data-id="' + escapeHtml(item.id) + '">'
       + (cover
-        ? '<img class="works-card-bg" src="' + escapeHtml(cover) + '" alt="' + title + '" loading="lazy">'
-        : '<div class="works-card-placeholder">✦</div>')
+        ? '<img class="works-card-bg" src="' + escapeHtml(cover) + '" alt="" loading="lazy">'
+        : '<div class="works-card-placeholder" aria-hidden="true"></div>')
       + '<div class="works-card-overlay"></div>'
       + '<div class="works-card-info">'
       + '<h3 class="works-card-title">' + title + '</h3>'
       + descHtml
       + footerHtml
       + '</div>'
-      + '</a>';
+      + '</a>' + preview + '</div>';
   }
 
 
@@ -128,29 +151,25 @@
   var lbTitle = lightbox ? lightbox.querySelector('.lightbox-title') : null;
   var lbDesc = lightbox ? lightbox.querySelector('.lightbox-desc') : null;
   var lbDownload = lightbox ? lightbox.querySelector('.lightbox-download') : null;
-  var closeBtn = lightbox ? lightbox.querySelector('.lightbox-close') : null;
   var prevBtn = lightbox ? lightbox.querySelector('.lightbox-prev') : null;
   var nextBtn = lightbox ? lightbox.querySelector('.lightbox-next') : null;
   var currentIdx = -1;
 
-  function openLightbox(index) {
-    if (!lightbox || index < 0 || index >= displayedWorks.length) return;
-    currentIdx = index;
+  gridEl.addEventListener('click', function (e) {
+    var button = e.target.closest('.works-preview');
+    if (!button || !lightbox) return;
+    currentIdx = Number(button.dataset.index);
+    prevBtn.hidden = nextBtn.hidden = previewWorks.length < 2;
     updateLightboxContent();
-    lightbox.classList.add('is-open');
-    document.body.style.overflow = 'hidden';
-    closeBtn.focus();
-  }
+    lightbox.showModal();
+  });
 
-  function closeLightbox() {
-    if (!lightbox) return;
-    lightbox.classList.remove('is-open');
-    document.body.style.overflow = '';
-    currentIdx = -1;
-  }
+  gridEl.addEventListener('error', function (e) {
+    if (e.target.matches('.works-card-bg')) e.target.hidden = true;
+  }, true);
 
   function updateLightboxContent() {
-    var item = displayedWorks[currentIdx];
+    var item = previewWorks[currentIdx];
     if (!item) return;
 
     var imgSrc = item.image || item.cover || '';
@@ -166,20 +185,23 @@
   }
 
   function navigate(direction) {
-    if (currentIdx < 0 || displayedWorks.length === 0) return;
-    currentIdx = (currentIdx + direction + displayedWorks.length) % displayedWorks.length;
+    if (currentIdx < 0 || previewWorks.length === 0) return;
+    currentIdx = (currentIdx + direction + previewWorks.length) % previewWorks.length;
     updateLightboxContent();
   }
 
   // 下载图片
   function downloadImage() {
-    var item = displayedWorks[currentIdx];
+    var item = previewWorks[currentIdx];
     if (!item) return;
     var imgSrc = item.image || item.cover || '';
     if (!imgSrc) return;
 
     fetch(imgSrc)
-      .then(function (res) { return res.blob(); })
+      .then(function (res) {
+        if (!res.ok) throw new Error('下载失败');
+        return res.blob();
+      })
       .then(function (blob) {
         var ext = 'jpg';
         var mimeType = blob.type || '';
@@ -204,34 +226,15 @@
   }
 
   // 事件绑定
-  if (closeBtn) closeBtn.addEventListener('click', closeLightbox);
-  if (lightbox) {
-    // 缩放 / 拖拽平移由共享模块提供（换图时会自动复位）
-    if (window.UEMLightbox) window.UEMLightbox.enhance(lightbox);
-
-    lightbox.addEventListener('click', function (e) {
-      // 只在点击遮罩空白处关闭；图片与缩放控件都在 .lightbox-stage 内，
-      // 拖拽平移也发生在那里，不能把拖拽误判成“点击背景”
-      if (e.target === lightbox) closeLightbox();
-    });
-  }
+  if (lightbox && window.UEMLightbox) window.UEMLightbox.enhance(lightbox);
   if (prevBtn) prevBtn.addEventListener('click', function () { navigate(-1); });
   if (nextBtn) nextBtn.addEventListener('click', function () { navigate(1); });
   if (lbDownload) lbDownload.addEventListener('click', downloadImage);
 
-  document.addEventListener('keydown', function (e) {
-    if (!lightbox || !lightbox.classList.contains('is-open')) return;
-    if (e.key === 'Escape') closeLightbox();
-    else if (e.key === 'ArrowLeft') navigate(-1);
+  lightbox.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') navigate(-1);
     else if (e.key === 'ArrowRight') navigate(1);
   });
-
-  // ---- 工具函数 ----
-  function escapeHtml(text) {
-    var div = document.createElement('div');
-    div.textContent = text || '';
-    return div.innerHTML;
-  }
 
   // ---- 初始化 ----
   loadWorks();

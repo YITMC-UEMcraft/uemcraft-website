@@ -5,6 +5,13 @@
   var currentPage = 1;
   var currentMapId = null;
   var maps = [];
+  var rankingRequest = 0;
+
+  function showError(retry) {
+    var status = document.getElementById('rankingStatus');
+    status.innerHTML = '加载失败 <button type="button" class="btn btn-ghost btn-sm">重试</button>';
+    status.querySelector('button').onclick = retry;
+  }
 
   function escapeHtml(text) {
     var u = window.UEMUtils;
@@ -40,7 +47,7 @@
     for (var i = 0; i < chips.length; i++) {
       var on = parseInt(chips[i].getAttribute('data-id'), 10) === parseInt(id, 10);
       chips[i].classList.toggle('is-active', on);
-      chips[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      chips[i].setAttribute('aria-pressed', String(on));
     }
 
     var map = null;
@@ -50,9 +57,9 @@
     var info = document.getElementById('mapInfo');
     if (info && map) {
       document.getElementById('mapInfoName').textContent = map.display_name;
-      var stats = '记录 <strong>' + (map.record_count || 0) + '</strong> - 玩家 <strong>' + (map.player_count || 0) + '</strong>';
-      if (map.best_time_ms) stats += ' - 最佳 <strong>' + formatMs(map.best_time_ms) + '</strong>';
-      if (map.close_at) stats += ' - 已封榜';
+      var stats = '<span>记录 <strong>' + (map.record_count || 0) + '</strong></span><span>玩家 <strong>' + (map.player_count || 0) + '</strong></span>';
+      if (map.best_time_ms) stats += '<span>最佳 <strong>' + formatMs(map.best_time_ms) + '</strong></span>';
+      if (map.close_at) stats += '<span>已封榜</span>';
       document.getElementById('mapInfoStats').innerHTML = stats;
       info.style.display = '';
     }
@@ -61,6 +68,7 @@
   }
 
   function loadMaps() {
+    document.getElementById('rankingStatus').textContent = '正在加载地图…';
     fetch(API + '?action=maps')
       .then(function (res) { return res.json(); })
       .then(function (json) {
@@ -74,7 +82,7 @@
         }
         var html = '';
         maps.forEach(function (m) {
-          html += '<button type="button" class="parkour-chip" role="tab" aria-selected="false" data-id="' + m.id + '">';
+          html += '<button type="button" class="parkour-chip" aria-pressed="false" data-id="' + m.id + '">';
           html += '<span class="parkour-chip-name">' + escapeHtml(m.display_name) + '</span>';
           if (m.close_at) html += '<span class="parkour-chip-tag">已封榜</span>';
           html += '</button>';
@@ -82,29 +90,32 @@
         wrap.innerHTML = html;
         selectMap(maps[0].id);
       })
-      .catch(function (e) {
-        document.getElementById('rankingStatus').textContent = e.message || '加载失败';
-      });
+      .catch(function () { showError(loadMaps); });
   }
 
   function loadRanking(page) {
-    currentPage = page;
+    // 快速切换地图时，只显示最后一次请求返回的成绩。
+    var request = ++rankingRequest;
     var status = document.getElementById('rankingStatus');
+    var table = document.getElementById('rankingTable');
+    var pag = document.getElementById('pagination');
+    status.style.display = '';
     status.textContent = '正在加载排行榜…';
-    document.getElementById('rankingBody').innerHTML = '';
+    table.style.display = pag.style.display = 'none';
 
     fetch(API + '?action=ranking&map_id=' + encodeURIComponent(currentMapId) + '&page=' + page + '&limit=50')
       .then(function (res) { return res.json(); })
       .then(function (json) {
+        if (request !== rankingRequest) return;
         if (!json.success) throw new Error(json.error || '加载失败');
 
+        if (json.pages > 0 && page > json.pages) return loadRanking(json.pages);
+        currentPage = json.page;
         var tbody = document.getElementById('rankingBody');
         if (!json.data || json.data.length === 0) {
           status.textContent = '暂无成绩';
           return;
         }
-        status.textContent = '';
-
         var html = '';
         json.data.forEach(function (r) {
           // 排行榜统一进入跑酷玩家详情页；个人主页入口放在详情页的「访问主页」按钮
@@ -112,28 +123,27 @@
           html += '<tr>';
           html += '<td class="rank-cell">' + (medal ? '<img class="parkour-medal" src="/assets/svg/' + medal + '.svg" alt="">' : '') + r.rank + '</td>';
           html += '<td><a class="parkour-player-link" href="player.html?uuid=' + encodeURIComponent(r.player_uuid) + '">';
-          html += '<img class="parkour-avatar" src="' + escapeHtml(r.avatar_url) + '" alt="">';
+          html += '<img class="parkour-avatar" loading="lazy" src="' + escapeHtml(r.avatar_url).replace(/"/g, '&quot;') + '" alt="">';
           html += '<span>' + escapeHtml(r.player_name) + '</span>';
           html += '</a></td>';
-          html += '<td>' + formatMs(r.time_ms) + '</td>';
-          html += '<td>' + r.deaths + '</td>';
+          html += '<td class="parkour-time">' + formatMs(r.time_ms) + '</td>';
+          html += '<td data-label="死亡">' + r.deaths + '</td>';
           html += '<td>' + formatTs(r.achieved_at) + '</td>';
           html += '</tr>';
         });
         tbody.innerHTML = html;
+        status.style.display = 'none';
+        table.style.display = '';
 
-        var pag = document.getElementById('pagination');
         if (json.pages > 1) {
           pag.style.display = '';
           document.getElementById('pageInfo').textContent = '第 ' + json.page + ' / ' + json.pages + ' 页';
           document.getElementById('prevPage').disabled = json.page <= 1;
           document.getElementById('nextPage').disabled = json.page >= json.pages;
-        } else {
-          pag.style.display = 'none';
         }
       })
-      .catch(function (e) {
-        status.textContent = e.message || '加载失败';
+      .catch(function () {
+        if (request === rankingRequest) showError(function () { loadRanking(page); });
       });
   }
 
@@ -149,8 +159,14 @@
 
     var prev = document.getElementById('prevPage');
     var next = document.getElementById('nextPage');
-    if (prev) prev.addEventListener('click', function () { if (currentPage > 1) loadRanking(currentPage - 1); });
-    if (next) next.addEventListener('click', function () { loadRanking(currentPage + 1); });
+    function changePage(page) {
+      var heading = document.getElementById('mapInfo');
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start' });
+      loadRanking(page);
+    }
+    if (prev) prev.addEventListener('click', function () { changePage(currentPage - 1); });
+    if (next) next.addEventListener('click', function () { changePage(currentPage + 1); });
 
     loadMaps();
   });

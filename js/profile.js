@@ -76,7 +76,7 @@
       var html = '';
       for (var i = 0; i < links.length; i++) {
         var link = links[i] || {};
-        html += '<li><a href="' + escapeAttr(link.url || '#') + '" target="_blank" rel="noopener">' + escapeHtml(link.label || link.url || '') + '</a></li>';
+        html += '<li><a href="' + escapeAttr(link.url || '#') + '" target="_blank" rel="noopener"><span>' + escapeHtml(link.label || link.url || '') + '</span></a></li>';
       }
       document.getElementById('profileLinks').innerHTML = html;
       linksSection.style.display = '';

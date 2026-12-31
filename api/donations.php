@@ -6,7 +6,7 @@
  *   GET  ?action=list                             （按月分组的捐赠名单，仅昵称，不含金额）
  *
  * 管理接口（需管理员会话，权限节点：donations）：
- *   GET  ?action=admin_list&page=1&limit=20&month=YYYY-MM
+ *   GET  ?action=admin_list&page=1&limit=20&month=YYYY-MM&q=关键词
  *   GET  ?action=admin_detail&id=xxx
  *   POST ?action=create
  *   POST ?action=update
@@ -109,12 +109,13 @@ try {
             $where = 'WHERE month = :month';
             $params[':month'] = $month;
         }
+        adminListSearch($_GET['q'] ?? '', ['donor_name'], $where, $params);
 
         $totalStmt = $db->prepare("SELECT COUNT(*) FROM donations $where");
         $totalStmt->execute($params);
         $total = (int) $totalStmt->fetchColumn();
 
-        $stmt = $db->prepare("SELECT * FROM donations $where ORDER BY month DESC, created_at DESC LIMIT :limit OFFSET :offset");
+        $stmt = $db->prepare("SELECT * FROM donations $where ORDER BY month DESC, created_at DESC, id DESC LIMIT :limit OFFSET :offset");
         foreach ($params as $k => $v) {
             $stmt->bindValue($k, $v);
         }

@@ -20,6 +20,8 @@
   }
 
   function wrapText(node) {
+    // 同一批 DOM 更新可能已经替换了之前插入的文字。
+    if (!node.isConnected || shouldSkip(node.parentNode)) return;
     var text = node.textContent;
     if (!text.trim()) return;
     if (!CJK_RE.test(text)) return;

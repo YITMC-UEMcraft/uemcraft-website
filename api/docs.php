@@ -12,7 +12,8 @@
  *   中完全不可见，detail 返回与「不存在」相同的 404 文案，不泄露存在性。
  *
  * 管理接口（需管理员会话，权限节点：docs）：
- *   GET  ?action=admin_list&page=1&limit=20&status=all|published|draft
+ *   GET  ?action=admin_categories                         （含草稿的去重分类）
+ *   GET  ?action=admin_list&page=1&limit=20&status=all|published|draft&q=关键词
  *   GET  ?action=admin_detail&id=xxx
  *   POST ?action=create    （JSON {category, title, slug, content, sort_order?, status?, required_tags?}）
  *   POST ?action=update    （JSON {id, ...任意字段}）
@@ -89,6 +90,13 @@ try {
         json_response(['success' => true, 'data' => $rows]);
     }
 
+    // 分类建议包括草稿，不需要读取完整列表或正文。
+    if ($action === 'admin_categories') {
+        requireAdminNode($db, 'docs');
+        $stmt = $db->query("SELECT DISTINCT category FROM docs WHERE category != '' ORDER BY category ASC");
+        json_response(['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_COLUMN)]);
+    }
+
     // ---- 管理：文档详情（含正文，用于编辑） ----
     if ($action === 'admin_detail') {
         requireAdminNode($db, 'docs');
@@ -129,6 +137,7 @@ try {
             $where = 'WHERE status = :status';
             $params[':status'] = $status;
         }
+        adminListSearch($_GET['q'] ?? '', ['title', 'slug', 'category'], $where, $params);
 
         $totalStmt = $db->prepare("SELECT COUNT(*) FROM docs $where");
         $totalStmt->execute($params);

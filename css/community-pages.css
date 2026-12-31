@@ -1,0 +1,139 @@
+/* 社区页面的动态字段可能包含整段连续英文、玩家名和网址。 */
+.account-sidebar, .profile-card, .wall-layout, .wall-form-message, .wall-empty,
+.parkour-chip, .parkour-mapinfo, .parkour-player-card, #playerTitle, #playerCrumb {
+  overflow-wrap: anywhere;
+}
+.wall-form-message:empty, #loginError:empty { display: none; }
+.wall-pagination { flex-wrap: wrap; gap: var(--space-sm); }
+.wall-pagination .btn, .parkour-chip, #playerProfileLink { min-height: 40px; }
+#main .btn:disabled { cursor: not-allowed; opacity: .55; }
+#messagesTitle, #mapInfo, #main :is(input, textarea, button) {
+  scroll-margin-top: calc(var(--header-h) + var(--space-md));
+}
+
+/* 账号与公开档案 */
+.account-sidebar, .account-social-row > input, .profile-hero-main, .profile-links li { min-width: 0; }
+.account-sidebar-identity h2, .profile-hero-main h2, .profile-player-line, .account-player-name {
+  white-space: normal;
+  overflow: visible;
+}
+.account-id-line, .profile-player-line { margin-bottom: 0; }
+.account-savebar {
+  position: static;
+  margin: 0;
+  padding: var(--space-md) 0;
+  gap: var(--space-sm);
+  border: 0;
+  border-top: 2px solid var(--c-border);
+  box-shadow: none;
+}
+.account-social-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; }
+.account-player-option { flex-wrap: wrap; }
+.account-player-option img, .parkour-avatar { flex-shrink: 0; }
+.account-player-name { overflow-wrap: anywhere; max-width: calc(100% - 5rem); }
+#socialError:not(:empty) { display: block; font-size: var(--fs-sm); }
+.profile-hero { display: flex; }
+.profile-hero-main { flex: 1; }
+.profile-links a { max-width: 100%; }
+.skin-stage canvas { touch-action: none; }
+.skin-tool-btn { width: 40px; height: 40px; }
+
+/* 留言编辑区与列表对齐，短屏可自然滚动 */
+.wall-layout { display: grid; gap: var(--space-xl); align-items: start; }
+.wall-layout .section-head { text-align: left; margin-bottom: var(--space-lg); }
+.wall-layout .section-head h2 { margin-bottom: 0; }
+.wall-board .section-head { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.wall-board .section-label { grid-column: 1 / -1; justify-self: start; }
+#wallTotal { font-size: var(--fs-sm); }
+@media (min-width: 920px) {
+  .wall-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+}
+@media (min-width: 920px) and (min-height: 720px) {
+  .wall-editor { position: sticky; top: calc(var(--header-h) + var(--space-lg)); }
+}
+@media (max-width: 919px) {
+  .wall-layout { max-width: 748px; }
+}
+
+/* 排行榜、玩家概况和趋势 */
+.parkour-chip { max-width: 100%; text-align: left; }
+.parkour-chip-tag { white-space: nowrap; }
+[data-theme="dark"] .parkour-chip.is-active,
+[data-theme="mc"] .parkour-chip.is-active { color: var(--c-bg); }
+.parkour-mapinfo-stat { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
+.parkour-mapinfo-stat > span { white-space: nowrap; }
+.parkour-time { color: var(--c-primary); font-weight: 700; }
+.parkour-player-link > span, .parkour-block tbody td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+.parkour-player-main { min-width: 0; width: 100%; }
+.parkour-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-md);
+}
+.parkour-stat {
+  display: grid;
+  align-content: start;
+  gap: .15rem;
+  padding: 0;
+  border: 0;
+}
+.parkour-stat .label { opacity: 1; font-size: var(--fs-sm); }
+.parkour-trend {
+  padding: var(--space-md);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+}
+@media (max-height: 680px) {
+  .account-sidebar { position: static; }
+}
+@media (max-width: 768px) {
+  .parkour-player-card { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .parkour-player-head { justify-content: center; }
+}
+@media (max-width: 680px) {
+  /* 同一条记录分两行，成绩靠右，保留表头供读屏使用。 */
+  .parkour-ranking, .parkour-ranking tbody { display: block; }
+  .parkour-ranking thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  .parkour-ranking tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+    padding: .75rem;
+    border-bottom: 1px solid var(--c-border);
+  }
+  .parkour-ranking td { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  .parkour-ranking td[data-label]::before { content: attr(data-label) " "; }
+  .parkour-ranking td.parkour-time { text-align: right; white-space: nowrap; }
+  #rankingBody .rank-cell { min-width: 2rem; text-align: right; }
+  #rankingBody td:nth-child(4) { grid-column: 3; grid-row: 2; text-align: right; }
+  #rankingBody td:last-child, .parkour-block tbody td:first-child { grid-column: span 2; }
+  #rankingBody td:nth-last-child(-n+2), .parkour-block tbody td:nth-last-child(-n+3) {
+    font-size: var(--fs-xs);
+    color: var(--c-text-muted);
+  }
+  .parkour-block tbody td:first-child { font-weight: 700; }
+  .parkour-block tbody td:last-child { text-align: right; }
+  .parkour-player-link { display: flex; gap: var(--space-sm); }
+}
+@media (max-width: 640px) {
+  .account-prompt, .account-panel, .profile-hero, .profile-section, .parkour-player-card,
+  .parkour-mapinfo, .wall-form { padding: var(--space-md); }
+  .account-form { padding-inline: var(--space-md); }
+  .account-panel { padding-inline: 0; }
+  .account-prompt-actions .btn { width: 100%; white-space: normal; }
+  .account-social-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .account-social-row + .account-social-row { padding-top: var(--space-sm); border-top: 1px solid var(--c-border); }
+  .account-social-row [data-field="url"] { grid-column: 1 / -1; }
+  .account-social-remove { grid-column: 2; grid-row: 1; }
+  .account-savebar .btn { width: 100%; }
+  .profile-hero { flex-direction: column; gap: var(--space-md); }
+  .profile-hero-main { width: 100%; }
+  .parkour-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+  .wall-pagination .btn { padding-inline: .55rem; }
+}

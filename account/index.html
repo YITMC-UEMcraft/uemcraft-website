@@ -24,14 +24,15 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/community-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -48,7 +49,7 @@
 
 <section class="section section-alt">
   <div class="container">
-    <div id="accountStatus" class="wall-loading">正在加载…</div>
+    <div id="accountStatus" class="wall-loading" role="status">正在加载…</div>
 
     <!-- 未登录：登录 / 注册引导 -->
     <div id="loginPrompt" class="account-prompt" style="display:none;">
@@ -81,13 +82,13 @@
 
       <form id="profileForm" class="account-form" novalidate>
         <section class="account-panel">
-          <h3 class="account-panel-title">个人简介</h3>
+          <h3 class="account-panel-title"><label for="bio">个人简介</label></h3>
           <textarea id="bio" class="form-textarea" rows="3" maxlength="200" placeholder="介绍一下自己…"></textarea>
           <div class="wall-char-count"><span id="bioCount">0</span> / 200</div>
         </section>
 
         <section class="account-panel">
-          <h3 class="account-panel-title">联系方式</h3>
+          <h3 class="account-panel-title"><label for="contact">联系方式</label></h3>
           <input type="text" id="contact" class="form-input" maxlength="100" placeholder="QQ / 邮箱等">
           <label class="pixel-check account-check"><input type="checkbox" id="showContact"> 在公开主页显示联系方式</label>
         </section>
@@ -95,13 +96,14 @@
         <section class="account-panel">
           <h3 class="account-panel-title">社交链接</h3>
           <div id="socialList" class="account-social-list"></div>
+          <p id="socialError" class="form-error" role="alert"></p>
           <button type="button" class="btn btn-ghost" id="addSocialBtn">＋ 添加链接</button>
           <div class="form-hint">最多 6 条，每条包含名称与以 http:// 或 https:// 开头的链接</div>
         </section>
 
         <section class="account-panel">
-          <h3 class="account-panel-title">展示角色</h3>
-          <div id="playerList" class="account-player-list"></div>
+          <h3 class="account-panel-title" id="playerLabel">展示角色</h3>
+          <div id="playerList" class="account-player-list" role="radiogroup" aria-labelledby="playerLabel"></div>
           <div class="form-hint">来自你的皮肤站角色，公开主页将以该角色的形象展示</div>
         </section>
 
@@ -119,12 +121,12 @@
 </section>
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/account.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/account.js?v=f3054e8"></script>
 </body>
 </html>

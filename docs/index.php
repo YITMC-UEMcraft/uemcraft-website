@@ -2,10 +2,10 @@
 /**
  * docs/index.php — 指南与文档阅读页
  *
- * /docs/           → 阅读页，未选择文档时正文区提示「请在左侧选择要阅读的文章」
+ * /docs/           → 阅读页，未选择文档时显示选择提示
  * /docs/{slug}     → 阅读页，加载指定文档
  *
- * 没有独立的文档列表页；文档列表与本页目录都在左侧边栏，无右侧目录栏。
+ * 桌面端分列显示文档列表、正文和本页目录，窄屏下目录可折叠。
  * 需要 Apache .htaccess 配置 URL 重写
  */
 
@@ -68,15 +68,16 @@ if ($isDetail) {
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/content-pages.css?v=f3054e8">
 </head>
 <body class="docs-detail">
 
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 <a href="#main" class="skip-link">跳转到主内容</a>
 
 <!-- ====== Main ====== -->
@@ -90,9 +91,9 @@ if ($isDetail) {
     <div class="docs-sidebar-header">
       <a href="/docs/" class="docs-sidebar-title">指南与文档</a>
     </div>
-    <button class="docs-sidebar-toggle" id="docsSidebarToggle" aria-label="展开文档列表" aria-expanded="false">
+    <button class="docs-sidebar-toggle" id="docsSidebarToggle" aria-controls="docsSidebarScroll" aria-expanded="false">
       <span>文档目录</span>
-      <span class="docs-sidebar-toggle-icon">▼</span>
+      <span class="docs-sidebar-toggle-icon" aria-hidden="true">▼</span>
     </button>
     <div class="docs-sidebar-scroll" id="docsSidebarScroll">
       <nav class="docs-sidebar-nav" id="docsSidebarNav" aria-label="文档列表">
@@ -105,13 +106,13 @@ if ($isDetail) {
   <article class="docs-content">
     <div class="docs-breadcrumb">
       <a href="/docs/">指南与文档</a> <span>/</span>
-      <span id="docsCrumb"><?php echo $isDetail ? '加载中…' : '未选择文档'; ?></span>
+      <span id="docsCrumb" aria-current="page"><?php echo $isDetail ? '加载中…' : '未选择文档'; ?></span>
     </div>
     <div class="docs-body" id="docsBody"><?php if (!$isDetail): ?>
       <div class="docs-empty">
         <div class="docs-empty-mark" aria-hidden="true">文</div>
-        <p class="docs-empty-title">请在左侧选择要阅读的文章</p>
-        <p class="docs-empty-hint">左侧按分类列出了全部指南与文档。选定后这里显示正文，右侧会自动生成本页目录。</p>
+        <h1 class="docs-empty-title">请从文档目录选择文章</h1>
+        <p class="docs-empty-hint">指南与文档按分类排列。打开文章后，可通过本页目录跳转到各小节。</p>
       </div>
     <?php endif; ?></div>
     <div class="docs-footer-nav" id="docsFooterNav"></div>
@@ -122,34 +123,34 @@ if ($isDetail) {
     <div class="docs-outline-title">本页目录</div>
     <button class="docs-outline-toggle" id="docsOutlineToggle" aria-expanded="false" aria-controls="docsToc">
       <span>本页目录</span>
-      <span class="docs-outline-toggle-icon">▼</span>
+      <span class="docs-outline-toggle-icon" aria-hidden="true">▼</span>
     </button>
-    <nav class="docs-toc" id="docsToc"></nav>
+    <nav class="docs-toc" id="docsToc" aria-label="本页章节"></nav>
   </aside>
 
 </div>
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
 
 <!-- Markdown 引擎 -->
-<script defer src="/js/marked.umd.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/code-highlight.js?v=9a87c27"></script>
+<script defer src="/js/marked.umd.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/code-highlight.js?v=f3054e8"></script>
 
 <!-- 全局交互脚本 -->
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
 
 <!-- 图片查看器（与作品页共用） -->
-<script defer src="/js/lightbox.js?v=9a87c27"></script>
+<script defer src="/js/lightbox.js?v=f3054e8"></script>
 
 <!-- 文档页面逻辑 -->
-<script defer src="/js/docs.js?v=9a87c27"></script>
+<script defer src="/js/docs.js?v=f3054e8"></script>
 
 <?php if ($isDetail): ?>
 <script>

@@ -5,11 +5,12 @@
 document.addEventListener('DOMContentLoaded', function () {
 
   /* ---- IntersectionObserver 滚动显现 ---- */
+  var animate = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   var loaderActive = !!document.getElementById('pageLoader');
   var reveals = document.querySelectorAll(
     loaderActive ? '.reveal:not(.hero-index .reveal)' : '.reveal'
   );
-  if (reveals.length && 'IntersectionObserver' in window) {
+  if (reveals.length && animate) {
     var obs = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
@@ -17,15 +18,15 @@ document.addEventListener('DOMContentLoaded', function () {
           obs.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.15, rootMargin: '0px 0px -30px 0px' });
+    }, { threshold: 0, rootMargin: '0px 0px -12px 0px' });
     reveals.forEach(function (el) { obs.observe(el); });
-  } else if (!loaderActive) {
+  } else {
     reveals.forEach(function (el) { el.classList.add('in'); });
   }
 
   /* ---- 数字跳动动画 ---- */
   var counters = document.querySelectorAll('[data-count]');
-  if (counters.length && 'IntersectionObserver' in window) {
+  if (counters.length && animate) {
     var countObs = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
@@ -47,5 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }, { threshold: 0.5 });
     counters.forEach(function (el) { countObs.observe(el); });
+  } else {
+    counters.forEach(function (el) { el.textContent = el.dataset.count; });
   }
 });

@@ -10,7 +10,15 @@
   var wall = document.getElementById('membersWall');
   if (!wall) return;
 
+  var pageSize = 12;
+  var page = 1;
   var state = { all: [], query: '', tag: '' };
+  var search = document.getElementById('membersSearch');
+  var tagFilter = document.getElementById('membersTagFilter');
+  var empty = document.getElementById('membersStatus');
+  var pager = document.getElementById('membersPager');
+  var prev = document.getElementById('membersPrev');
+  var next = document.getElementById('membersNext');
 
   function escapeHtml(text) {
     var u = window.UEMUtils;
@@ -41,22 +49,28 @@
   }
 
   function renderTagFilter() {
-    var wrap = document.getElementById('membersTagFilter');
-    if (!wrap) return;
-    var seen = {};
-    var tags = [];
+    var tags = new Set();
     state.all.forEach(function (m) {
-      tagsOf(m).forEach(function (t) {
-        if (!seen[t]) { seen[t] = 1; tags.push(t); }
-      });
+      tagsOf(m).forEach(function (t) { tags.add(t); });
     });
-    if (!tags.length) { wrap.innerHTML = ''; return; }
-    var html = '';
+    if (!tags.size) return;
+    var html = '<button type="button" class="member-tagfilter-btn" data-tag="">全部</button>';
     tags.forEach(function (t) {
-      html += '<button type="button" class="member-tagfilter-btn' + (state.tag === t ? ' is-active' : '') + '"'
-        + ' data-tag="' + escapeAttr(t) + '">' + escapeHtml(t) + '</button>';
+      html += '<button type="button" class="member-tagfilter-btn" data-tag="' + escapeAttr(t) + '">' + escapeHtml(t) + '</button>';
     });
-    wrap.innerHTML = html;
+    tagFilter.innerHTML = html;
+  }
+
+  function filter(tag) {
+    state.query = search.value;
+    state.tag = tag;
+    page = 1;
+    tagFilter.querySelectorAll('button').forEach(function (btn) {
+      var active = btn.dataset.tag === tag;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    renderWall();
   }
 
   function renderWall() {
@@ -68,23 +82,25 @@
         : '';
     }
 
-    var empty = document.getElementById('membersStatus');
+    var pages = Math.ceil(list.length / pageSize);
+    pager.hidden = pages < 2;
+    prev.disabled = page <= 1;
+    next.disabled = page >= pages;
+    document.getElementById('membersPage').textContent = pages > 1 ? page + ' / ' + pages : '';
+    empty.hidden = !!list.length;
     if (!list.length) {
-      wall.style.display = 'none';
-      if (empty) {
-        empty.style.display = '';
-        empty.textContent = state.all.length ? '没有匹配的成员' : '还没有公开主页的注册成员';
-      }
+      wall.replaceChildren();
+      empty.innerHTML = state.all.length
+        ? '没有匹配的成员 <button class="btn btn-ghost btn-sm" data-action="reset">清除筛选</button>'
+        : '还没有公开主页的注册成员';
       return;
     }
-    wall.style.display = '';
-    if (empty) empty.style.display = 'none';
 
     var html = '';
-    list.forEach(function (m) {
+    list.slice((page - 1) * pageSize, page * pageSize).forEach(function (m) {
       html += '<a class="member-row" href="/profile/?id=' + encodeURIComponent(m.id) + '">';
       html += '<span class="member-row-head">';
-      html += '<img class="member-row-avatar" src="' + escapeAttr(m.avatar || '') + '" alt="" loading="lazy">';
+      html += '<img class="member-row-avatar" src="' + escapeAttr(m.avatar || '/assets/img/avatars/unknown.png') + '" alt="" loading="lazy">';
       html += '<span class="member-row-id">';
       html += '<span class="member-row-name" title="' + escapeAttr(m.nickname || '') + '">' + escapeHtml(m.nickname || '未命名用户') + '</span>';
       if (m.player_name) {
@@ -111,41 +127,43 @@
     wall.innerHTML = html;
   }
 
-  var search = document.getElementById('membersSearch');
-  if (search) {
-    search.addEventListener('input', function () {
-      state.query = search.value;
-      renderWall();
-    });
-  }
-
-  var tagFilter = document.getElementById('membersTagFilter');
-  if (tagFilter) {
-    tagFilter.addEventListener('click', function (e) {
-      var btn = e.target.closest ? e.target.closest('button[data-tag]') : null;
-      if (!btn) return;
-      var tag = btn.getAttribute('data-tag');
-      state.tag = state.tag === tag ? '' : tag;
-      renderTagFilter();
-      renderWall();
-    });
-  }
-
-  fetch(API).then(function (res) {
-    return res.json().then(function (json) {
-      if (!res.ok || !json.success) throw new Error(json.error || '加载失败');
-      return json.data || [];
-    });
-  }).then(function (members) {
-    state.all = members;
-    renderTagFilter();
+  function turnPage(delta) {
+    page += delta;
     renderWall();
-  }).catch(function () {
-    wall.style.display = 'none';
-    var empty = document.getElementById('membersStatus');
-    if (empty) {
-      empty.style.display = '';
-      empty.textContent = '成员列表加载失败，请稍后刷新重试';
-    }
+    wall.scrollIntoView({ block: 'start' });
+    wall.querySelector('a').focus({ preventScroll: true });
+  }
+
+  prev.addEventListener('click', function () { turnPage(-1); });
+  next.addEventListener('click', function () { turnPage(1); });
+  search.addEventListener('input', function () { filter(state.tag); });
+  tagFilter.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-tag]');
+    if (btn) filter(state.tag === btn.dataset.tag ? '' : btn.dataset.tag);
   });
+  empty.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.action === 'reset') {
+      search.value = '';
+      filter('');
+      search.focus();
+    } else load();
+  });
+
+  async function load() {
+    empty.textContent = '正在加载成员…';
+    try {
+      var res = await fetch(API);
+      var json = await res.json();
+      if (!res.ok || !json.success || !Array.isArray(json.data)) throw new Error();
+      state.all = json.data;
+      document.getElementById('membersToolbar').hidden = !state.all.length;
+      renderTagFilter();
+      filter('');
+    } catch (err) {
+      empty.innerHTML = '成员列表加载失败 <button class="btn btn-ghost btn-sm" data-action="retry">重新加载</button>';
+    }
+  }
+  load();
 })();

@@ -60,6 +60,26 @@ document.addEventListener('DOMContentLoaded', function () {
     })(i);
   }
 
+  var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var paused = motion.matches;
+  var toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'hero-gallery-toggle';
+  dotsWrap.appendChild(toggle);
+  var dots = dotsWrap.querySelectorAll('.hero-gallery-dot');
+  function updatePlayButton() {
+    toggle.classList.toggle('is-paused', paused);
+    toggle.title = paused ? '播放背景轮播' : '暂停背景轮播';
+    toggle.setAttribute('aria-label', toggle.title);
+  }
+  toggle.addEventListener('click', function () {
+    paused = !paused;
+    updatePlayButton();
+    restart();
+  });
+  document.addEventListener('visibilitychange', restart);
+  updatePlayButton();
+
   // DOM 索引 -> 真实索引
   function realIndex(domIdx) {
     return (domIdx - 1 + count) % count;
@@ -67,9 +87,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function updateDots() {
     var r = realIndex(current);
-    var dots = dotsWrap.children;
     for (var j = 0; j < dots.length; j++) {
       dots[j].classList.toggle('is-active', j === r);
+      dots[j].setAttribute('aria-pressed', j === r);
     }
   }
 
@@ -103,42 +123,42 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   function stop() { if (timer) { clearInterval(timer); timer = null; } }
-  function start() { stop(); timer = setInterval(next, AUTO_MS); }
-  function restart() { start(); }
+  function restart() {
+    stop();
+    if (!paused && !document.hidden) timer = setInterval(next, AUTO_MS);
+  }
 
-  // 触摸滑动
-  var startX = 0, deltaX = 0, tracking = false;
-  gallery.addEventListener('touchstart', function (e) {
-    startX = e.touches[0].clientX; tracking = true; stop();
+  // 在背景与文字上都能滑动，竖向滚动和多指缩放不切换。
+  var touch = null;
+  hero.addEventListener('touchstart', function (e) {
+    touch = e.touches.length === 1 ? e.touches[0] : null;
+    stop();
   }, { passive: true });
-  gallery.addEventListener('touchmove', function (e) {
-    if (!tracking) return;
-    deltaX = e.touches[0].clientX - startX;
-  }, { passive: true });
-  gallery.addEventListener('touchend', function () {
-    if (!tracking) return;
-    tracking = false;
-    if (Math.abs(deltaX) > 40) {
-      if (deltaX < 0) next(); else prev();
+  hero.addEventListener('touchend', function (e) {
+    if (touch) {
+      var dx = e.changedTouches[0].clientX - touch.clientX;
+      var dy = e.changedTouches[0].clientY - touch.clientY;
+      if (Math.abs(dx) > Math.max(40, Math.abs(dy))) {
+        if (dx < 0) next(); else prev();
+      }
     }
-    deltaX = 0;
+    touch = null;
     restart();
   });
+  hero.addEventListener('touchcancel', function () { touch = null; restart(); });
 
-  // 键盘左右
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft') { prev(); restart(); }
-    else if (e.key === 'ArrowRight') { next(); restart(); }
+  dotsWrap.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    if (e.key === 'ArrowLeft') prev(); else next();
+    dots[realIndex(current)].focus({ preventScroll: true });
+    restart();
   });
-
-  // 悬停暂停自动播放
-  gallery.addEventListener('mouseenter', stop);
-  gallery.addEventListener('mouseleave', start);
 
   // 初次定位不播放过渡，避免刷新时滚动动画
   setTransform(current, false);
   updateDots();
-  start();
+  restart();
 
   // ---- 视差滚动效果 ----
   var parallax = document.getElementById('heroParallax');
@@ -152,7 +172,9 @@ document.addEventListener('DOMContentLoaded', function () {
       var heroHeight = heroSection.offsetHeight;
 
       // 只在 hero 区域可见时应用视差
-      if (scrolled < heroHeight) {
+      if (motion.matches) {
+        parallax.style.transform = '';
+      } else if (scrolled < heroHeight) {
         var parallaxOffset = scrolled * PARALLAX_SPEED;
         parallax.style.transform = 'translate3d(0,' + parallaxOffset + 'px,0)';
       }
@@ -168,6 +190,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     window.addEventListener('scroll', onScroll, { passive: true });
+
+    motion.addEventListener('change', function () {
+      paused = motion.matches;
+      updatePlayButton();
+      restart();
+      updateParallax();
+    });
 
     // 初始化位置
     updateParallax();

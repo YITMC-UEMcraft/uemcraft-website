@@ -6,37 +6,22 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
   <title>作品管理 — UEMCraft</title>
-  <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <script src="/js/admin-theme.js?v=f3054e8"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="css/shell.css?v=f3054e8">
+  <link rel="stylesheet" href="css/admin.css?v=f3054e8">
+  <link rel="stylesheet" href="css/lists.css?v=f3054e8">
 </head>
-<body>
-<script src="/js/components-admin.js?v=9a87c27"></script>
+<body class="admin-app admin-gated">
+<noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
+<script src="/js/components-admin.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
-
-
-
 
 <!-- ====== Main ====== -->
 <main id="main">
@@ -50,20 +35,28 @@
 </div>
 
 <section class="section">
-  <div class="container">
+  <div class="container content-list-page">
 
-    <div class="admin-toolbar">
-      <div class="admin-tabs" role="tablist" aria-label="状态筛选">
+    <div class="admin-toolbar list-toolbar">
+      <label class="list-search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="listSearch" type="search" maxlength="120" placeholder="搜索标题、作者、分类或简介" aria-label="搜索标题、作者、分类或简介" autocomplete="off">
+      </label>
+      <div class="admin-tabs" role="group" aria-label="状态筛选">
         <button class="admin-tab is-active" data-status="all">全部</button>
         <button class="admin-tab" data-status="published">已发布</button>
         <button class="admin-tab" data-status="draft">草稿</button>
       </div>
       <div class="admin-toolbar-right">
-        <div class="view-toggle">
-          <button class="view-toggle-btn is-active" data-view="list" title="列表视图">☰</button>
-          <button class="view-toggle-btn" data-view="grid" title="网格视图">▦</button>
+        <span class="text-muted" role="status">共 <strong id="totalCount">—</strong> 条</span>
+        <div class="view-toggle" role="group" aria-label="显示方式">
+          <button class="view-toggle-btn is-active" data-view="list" title="列表视图" aria-label="列表视图" aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.8"><path d="M2 4h3m2 0h11M2 10h3m2 0h11M2 16h3m2 0h11"/></svg>
+          </button>
+          <button class="view-toggle-btn" data-view="grid" title="网格视图" aria-label="网格视图" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2h6v6H2Zm10 0h6v6h-6ZM2 12h6v6H2Zm10 0h6v6h-6Z"/></svg>
+          </button>
         </div>
-        <span class="text-muted">共 <strong id="totalCount">0</strong> 条</span>
         <a href="gallery-edit.html" class="btn btn-primary btn-sm">+ 新建作品</a>
       </div>
     </div>
@@ -72,26 +65,19 @@
       <div class="wall-loading">正在加载作品…</div>
     </div>
 
-    <div id="pagination" class="wall-pagination" style="display:none;">
+    <nav id="pagination" class="wall-pagination" aria-label="列表分页" hidden>
       <button class="btn btn-ghost btn-sm" id="prevPage" disabled>‹ 上一页</button>
-      <span id="pageInfo" class="wall-page-info"></span>
+      <span id="pageInfo" class="wall-page-info" role="status"></span>
       <button class="btn btn-ghost btn-sm" id="nextPage" disabled>下一页 ›</button>
-    </div>
+    </nav>
 
   </div>
 </section>
 
 </main>
 
-
-
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/admin-list.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/admin-auth.js?v=f3054e8"></script>
+<script defer src="/js/admin-list.js?v=f3054e8"></script>
 </body>
 </html>

@@ -23,14 +23,15 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/content-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -43,26 +44,26 @@
     <h1 id="detailTitle">作品详情</h1>
     <p class="hero-sub" id="detailSub">加载中…</p>
     <nav class="breadcrumb" aria-label="面包屑">
-      <a href="/index.html">首页</a> <span>/</span> <a href="/gallery/">作品展示</a> <span>/</span> <span id="detailCrumb">作品详情</span>
+      <a href="/index.html">首页</a> <span>/</span> <a href="/gallery/">作品展示</a> <span>/</span> <span id="detailCrumb" aria-current="page">作品详情</span>
     </nav>
   </div>
 </section>
 
 <!-- 全宽相册浏览 -->
-<section class="section">
+<section class="section" id="detailAlbum" aria-label="作品相册" hidden>
   <div class="container container-wide">
-    <div class="detail-gallery-wrap" id="detailGalleryWrap" style="display:none;">
+    <div class="detail-gallery-wrap" id="detailGalleryWrap">
       <!-- 左箭头（画廊外部） -->
       <button class="detail-gallery-arrow detail-gallery-prev" id="galleryPrev" aria-label="上一张">&lt;</button>
       <!-- 主图画廊 -->
-      <div class="detail-gallery-main" id="detailGallery">
-        <div class="detail-gallery-track" id="galleryTrack"></div>
-        <div class="detail-gallery-counter" id="galleryCounter"></div>
-      </div>
+      <button class="detail-gallery-main" id="detailGallery" aria-label="放大当前图片" aria-haspopup="dialog">
+        <span class="detail-gallery-track" id="galleryTrack" aria-hidden="true"></span>
+        <span class="detail-gallery-counter" id="galleryCounter" aria-live="polite"></span>
+      </button>
       <!-- 右箭头（画廊外部） -->
       <button class="detail-gallery-arrow detail-gallery-next" id="galleryNext" aria-label="下一张">&gt;</button>
     </div>
-    <div class="detail-hero-thumbs" id="galleryThumbs"></div>
+    <div class="detail-hero-thumbs" id="galleryThumbs" role="group" aria-label="相册缩略图"></div>
   </div>
 </section>
 
@@ -73,11 +74,11 @@
 
       <!-- 主栏：Markdown 描述 -->
       <div class="detail-main">
-        <article class="detail-body" id="detailBody"></article>
+        <article class="article-body detail-body" id="detailBody"></article>
       </div>
 
       <!-- 侧栏 -->
-      <aside class="detail-sidebar">
+      <aside class="detail-sidebar" hidden>
         <div class="detail-sidebar-inner">
           <!-- 头部信息 -->
           <div class="detail-sidebar-header">
@@ -92,9 +93,6 @@
           <div class="detail-sidebar-desc" id="detailDescCard" style="display:none;">
             <p class="detail-desc-text" id="detailDescText"></p>
           </div>
-
-          <!-- 弹性间隔，将底部操作推到底部 -->
-          <div class="detail-sidebar-spacer"></div>
 
           <!-- 底部操作区 -->
           <div class="detail-sidebar-actions">
@@ -118,31 +116,31 @@
 </main>
 
 <!-- Lightbox -->
-<div class="lightbox" id="worksLightbox" role="dialog" aria-modal="true" aria-label="图片预览" aria-hidden="true">
+<dialog class="lightbox" id="worksLightbox" aria-label="图片预览">
   <button class="lightbox-close" aria-label="关闭"></button>
   <button class="lightbox-prev lightbox-nav" aria-label="上一张">&lt;</button>
   <button class="lightbox-next lightbox-nav" aria-label="下一张">&gt;</button>
   <div class="lightbox-body">
-    <img class="lightbox-img" id="lightboxImg" src="" alt="">
+    <img class="lightbox-img" id="lightboxImg" alt="">
   </div>
-</div>
+</dialog>
 
 <!-- Markdown 引擎 -->
-<script defer src="/js/marked.umd.js?v=9a87c27"></script>
+<script defer src="/js/marked.umd.js?v=f3054e8"></script>
 
 <!-- 作品详情逻辑 -->
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/code-highlight.js?v=9a87c27"></script>
-<script defer src="/js/lightbox.js?v=9a87c27"></script>
-<script defer src="/js/gallery-detail.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/code-highlight.js?v=f3054e8"></script>
+<script defer src="/js/lightbox.js?v=f3054e8"></script>
+<script defer src="/js/gallery-detail.js?v=f3054e8"></script>
 
 <!-- 全局交互脚本 -->
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
 
 </body>
 </html>

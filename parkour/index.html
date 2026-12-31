@@ -23,14 +23,15 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/community-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -49,18 +50,18 @@
   <div class="container">
 
     <div class="parkour-mapbar">
-      <div id="mapChips" class="parkour-chips" role="tablist" aria-label="选择地图"></div>
+      <div id="mapChips" class="parkour-chips" role="group" aria-label="选择地图"></div>
     </div>
 
-    <div id="mapInfo" class="parkour-mapinfo" style="display:none;">
+    <div id="mapInfo" class="parkour-mapinfo" style="display:none;" tabindex="-1">
       <strong id="mapInfoName" class="parkour-mapinfo-name"></strong>
       <span id="mapInfoStats" class="parkour-mapinfo-stat"></span>
     </div>
 
-    <div id="rankingStatus" class="wall-loading">正在加载地图…</div>
+    <div id="rankingStatus" class="wall-loading" role="status">正在加载地图…</div>
 
-    <div class="parkour-table-wrap">
-      <table class="parkour-ranking">
+    <div class="parkour-table-wrap" id="rankingTable" style="display:none;">
+      <table class="parkour-ranking" aria-label="地图排行榜">
         <thead>
           <tr>
             <th>排名</th>
@@ -76,19 +77,19 @@
 
     <div id="pagination" class="wall-pagination" style="display:none;">
       <button class="btn btn-ghost btn-sm" id="prevPage" disabled>‹ 上一页</button>
-      <span id="pageInfo" class="wall-page-info"></span>
+      <span id="pageInfo" class="wall-page-info" aria-live="polite"></span>
       <button class="btn btn-ghost btn-sm" id="nextPage" disabled>下一页 ›</button>
     </div>
   </div>
 </section>
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/parkour.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/parkour.js?v=f3054e8"></script>
 </body>
 </html>

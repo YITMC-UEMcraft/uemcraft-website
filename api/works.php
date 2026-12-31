@@ -8,7 +8,8 @@
  *   GET  ?action=categories                            （去重分类列表）
  *
  * 管理接口（需管理员会话，权限节点：works）：
- *   GET  ?action=admin_list&page=1&limit=20&status=all|published|draft
+ *   GET  ?action=admin_categories                         （含草稿的去重分类）
+ *   GET  ?action=admin_list&summary=1&page=1&limit=20&status=all|published|draft&q=关键词
  *   GET  ?action=admin_detail&id=xxx
  *   POST ?action=create
  *   POST ?action=update
@@ -86,6 +87,13 @@ try {
         json_response(['success' => true, 'data' => $row]);
     }
 
+    // 分类建议包括草稿，不需要读取完整列表或正文。
+    if ($action === 'admin_categories') {
+        requireAdminNode($db, 'works');
+        $stmt = $db->query("SELECT DISTINCT category FROM works WHERE category != '' ORDER BY category ASC");
+        json_response(['success' => true, 'data' => $stmt->fetchAll(PDO::FETCH_COLUMN)]);
+    }
+
     // ---- 管理：作品详情（用于编辑） ----
     if ($action === 'admin_detail') {
         requireAdminNode($db, 'works');
@@ -126,12 +134,17 @@ try {
             $where = 'WHERE status = :status';
             $params[':status'] = $status;
         }
+        adminListSearch($_GET['q'] ?? '', ['title', 'slug', 'author', 'category', 'description'], $where, $params);
 
         $totalStmt = $db->prepare("SELECT COUNT(*) FROM works $where");
         $totalStmt->execute($params);
         $total = (int) $totalStmt->fetchColumn();
 
-        $stmt = $db->prepare("SELECT * FROM works $where ORDER BY sort_order ASC, created_at DESC LIMIT :limit OFFSET :offset");
+        // 后台列表仅请求摘要。未指定 summary 的调用方继续收到完整记录。
+        $columns = ($_GET['summary'] ?? '') === '1'
+            ? 'id, title, slug, description, cover, image, category, author, sort_order, status, created_at, updated_at'
+            : '*';
+        $stmt = $db->prepare("SELECT $columns FROM works $where ORDER BY sort_order ASC, created_at DESC, id DESC LIMIT :limit OFFSET :offset");
         foreach ($params as $k => $v) {
             $stmt->bindValue($k, $v);
         }

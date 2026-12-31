@@ -1,0 +1,85 @@
+.admin-login-main {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xl) var(--space-md);
+}
+
+.admin-login-panel {
+  width: 100%;
+  max-width: 400px;
+  padding: var(--space-2xl) var(--space-xl);
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-left: 3px solid var(--c-primary);
+}
+
+.admin-login-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  border-bottom: 2px solid var(--c-border);
+}
+.admin-login-brand img { width: 40px; height: 40px; flex-shrink: 0; }
+.admin-login-title {
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--c-heading);
+}
+.admin-login-sub {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  margin-top: 2px;
+}
+
+.admin-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.admin-login-form .btn { width: 100%; }
+.admin-login-desc {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  line-height: 1.7;
+  margin-bottom: var(--space-sm);
+  text-align: center;
+}
+.admin-login-hint {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  text-align: center;
+}
+.admin-login-hint a { color: var(--c-primary); font-weight: 600; }
+
+.admin-login-panel .wall-form-message { display: block; overflow-wrap: anywhere; }
+#loginMessage:empty { display: none; }
+
+.admin-login-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-top: var(--space-xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--c-border);
+}
+.admin-login-back {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  text-decoration: none;
+  transition: color var(--duration);
+}
+.admin-login-back:hover { color: var(--c-primary); }
+.admin-login-theme { gap: 4px; }
+.admin-login-theme .theme-option { width: 30px; height: 30px; font-size: 14px; }
+
+@media (max-width: 420px) {
+  .admin-login-panel { padding: var(--space-xl) var(--space-md); }
+  .admin-login-brand { gap: var(--space-sm); }
+  .admin-login-form .btn { white-space: normal; }
+}

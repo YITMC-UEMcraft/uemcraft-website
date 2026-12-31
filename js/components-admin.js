@@ -1,203 +1,249 @@
-/* ============================================================
-   components-admin.js — 共享组件：管理后台控制台外壳
-   放在 <body> 后第一个 script，同步注入：
-     - 左侧竖向导航（.admin-sidenav）
-     - 顶部工具条（.admin-topbar）
-   并给 <body> 加 .admin-app 类，由 admin.css 负责布局。
-
-   导航项在此定义（单一数据源），当前页高亮由 location.pathname 推断。
-   注意：本组件不引入前台 .site-header，后台为独立控制台外壳。
-   ============================================================ */
+/* /admin/ 外壳。侧栏、快捷跳转和仪表盘共用这一份模块定义。 */
 (function () {
   'use strict';
-
-  /* ---- 导航项定义（单一数据源） ---- */
-  // match: 与 admin/ 下 *.html 的文件名（不含扩展名）匹配
-  // node: 对应的权限节点（与 api/common.php 的 ADMIN_PERMISSION_NODES 一致）；null = 只要求管理员身份
-  // superOnly: 仅超级管理员可见
-  var ADMIN_NAV = [
-    { label: '仪表盘',     path: 'index.html',   match: ['index', ''],              icon: '盘', node: null, desc: '内容管理总览与快捷入口' },
-    { label: '首页数据',   path: 'stats.html',   match: ['stats'],                 icon: '数', node: 'stats', desc: '管理首页 Hero 统计条' },
-    { label: '发展历程',   path: 'timeline.html', match: ['timeline'],             icon: '历', node: 'timeline', desc: '管理关于页发展历程时间轴' },
-    { label: '新闻管理',   path: 'news.html',    match: ['news', 'news-edit'],      icon: '新', node: 'news', desc: '创建、编辑、发布新闻文章', statsHtml: '<span class="admin-stat">已发布 <strong id="newsPublished">-</strong> 篇</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">草稿 <strong id="newsDraft">-</strong> 篇</span>' },
-    { label: '活动管理',   path: 'events.html',  match: ['events', 'events-edit'],  icon: '活', node: 'events', desc: '发布活动、维护状态与精选', statsHtml: '<span class="admin-stat">近期 <strong id="eventsUpcoming">-</strong> 个</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">往期 <strong id="eventsPast">-</strong> 个</span>' },
-    { label: '作品管理',   path: 'gallery.html', match: ['gallery', 'gallery-edit'], icon: '作', node: 'works', desc: '社员作品、相册与下载链接', statsHtml: '<span class="admin-stat">已发布 <strong id="worksPublished">-</strong> 件</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">草稿 <strong id="worksDraft">-</strong> 件</span>' },
-    { label: '文档管理',   path: 'docs.html',    match: ['docs', 'docs-edit'],      icon: '文', node: 'docs', desc: '指南与文档、分类与排序', statsHtml: '<span class="admin-stat">已发布 <strong id="docsPublished">-</strong> 篇</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">草稿 <strong id="docsDraft">-</strong> 篇</span>' },
-    { label: '服务器管理', path: 'servers.html', match: ['servers', 'servers-edit'], icon: '服', node: 'servers', desc: '服务器地址、版本与状态', statsHtml: '<span class="admin-stat">已配置 <strong id="serverCount">-</strong> 台</span>' },
-    { label: 'PCL 主页',   path: 'pcl-cards.html', match: ['pcl-cards', 'pcl-cards-edit'], icon: 'P', node: 'pcl', desc: '设计 PCL2 启动器主页卡片与变量', statsHtml: '<span class="admin-stat">已配置 <strong id="pclCardCount">-</strong> 张卡片</span>' },
-    { label: '图片管理',   path: 'images.html',  match: ['images'],                 icon: '图', node: 'images', desc: '浏览、上传、重命名图片资源', statsHtml: '浏览 / 上传 / 删除' },
-    { label: '捐赠管理',   path: 'donations.html', match: ['donations', 'donations-edit'], icon: '捐', node: 'donations', desc: '记录与管理成员捐赠', statsHtml: '<span class="admin-stat">共 <strong id="donationCount">-</strong> 条</span><span class="admin-meta-sep" aria-hidden="true"></span><span class="admin-stat">本月 <strong id="donationMonthCount">-</strong> 条</span>' },
-    { label: '跑酷排行',   path: 'parkour.html',  match: ['parkour'],               icon: '跑', node: 'parkour', desc: '导入 parkour.db 并管理排行榜', statsHtml: '地图 / 记录 / 封榜' },
-    { label: '留言墙管理', path: 'wall.html',    match: ['wall'],                   icon: '墙', node: 'wall', desc: '留言审核、编辑与删除', statsHtml: '审核 / 编辑 / 删除' },
-    { label: '用户与权限', path: 'users.html',   match: ['users'],                  icon: '权', node: null, superOnly: true, desc: '设置管理员、分配权限与超管转交' },
+  var nav = [
+    { label: '仪表盘',     page: 'index', icon: 'dashboard' },
+    { label: '新闻管理',   page: 'news', node: 'news', group: '内容管理', create: '新建新闻' },
+    { label: '活动管理',   page: 'events', node: 'events', group: '内容管理', create: '新建活动' },
+    { label: '作品管理',   page: 'gallery', node: 'works', group: '内容管理', create: '新建作品' },
+    { label: '文档管理',   page: 'docs', node: 'docs', group: '内容管理', create: '新建文档' },
+    { label: '图片管理',   page: 'images', node: 'images', group: '内容管理' },
+    { label: '留言墙管理', page: 'wall', node: 'wall', group: '社区运营' },
+    { label: '捐赠管理',   page: 'donations', node: 'donations', group: '社区运营', create: '记录捐赠' },
+    { label: '跑酷排行',   page: 'parkour', node: 'parkour', group: '社区运营' },
+    { label: '首页数据',   page: 'stats', node: 'stats', group: '站点设置' },
+    { label: '发展历程',   page: 'timeline', node: 'timeline', group: '站点设置' },
+    { label: '服务器管理', page: 'servers', node: 'servers', group: '站点设置', create: '添加服务器' },
+    { label: 'PCL 主页',   page: 'pcl-cards', node: 'pcl', group: '站点设置', create: '设计卡片' },
+    { label: '用户与权限', page: 'users', icon: 'users', superOnly: true, group: '站点设置' }
   ];
-
-  /* ---- 当前页文件名（不含扩展名），如 /admin/news-edit.html → news-edit ---- */
-  function currentKey() {
-    var p = location.pathname;
-    var base = p.slice(p.lastIndexOf('/') + 1);
-    return base.replace(/\.html?$/i, '').toLowerCase();
+  nav.forEach(function (item) {
+    item.path = item.page + '.html';
+    item.icon = item.icon || item.node;
+    if (item.create) item.edit = item.page + '-edit.html';
+  });
+  var page = location.pathname.split('/').pop().replace(/\.html?$/i, '') || 'index';
+  var current = nav.find(function (item) { return item.page === page || item.edit === page + '.html'; });
+  // 延用原后台的方块字标。颜色按模块绑定，分组或权限变化时不会错位。
+  var blocks = {
+    dashboard: '盘', stats: '数', timeline: '历', news: '新', events: '活', works: '作', docs: '文',
+    servers: '服', pcl: 'P', images: '图', donations: '捐', parkour: '跑', wall: '墙', users: '权'
+  };
+  var paths = {
+    logout: 'M10 3H5q-2 0-2 2v14q0 2 2 2h5m6-14 5 5-5 5m5-5H9',
+    search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
+    menu: 'M3 5h18M3 12h18M3 19h18', close: 'M5 5l14 14M5 19 19 5',
+    next: 'm9 6 6 6-6 6', plus: 'M12 4v16M4 12h16',
+    upload: 'M12 16V3M7 8l5-5 5 5M4 15v5h16v-5',
+    refresh: 'M20 10a8 8 0 0 0-14-4L3 9m0-6v6h6m-5 5a8 8 0 0 0 14 4l3-3m0 6v-6h-6',
+    panel: 'M3 4h18v16H3zM9 4v16'
+  };
+  function icon(name) {
+    if (blocks[name]) return '<span class="admin-sidenav-icon block-' + name + '" aria-hidden="true">' + blocks[name] + '</span>';
+    return '<svg class="admin-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[name] + '"/></svg>';
   }
+  function accessible(user) {
+    return nav.filter(function (item) {
+      return (!item.superOnly || user.role === 'super_admin') && window.UEMAdminAuth.can(user, item.node);
+    });
+  }
+  window.UEMAdminNav = nav;
+  window.UEMAdminUI = { icon: icon, accessible: accessible };
 
-  function isActive(item) {
-    var key = currentKey();
-    for (var i = 0; i < item.match.length; i++) {
-      if (item.match[i] === key) return true;
+  var body = document.body;
+  body.classList.add('admin-app', 'admin-gated');
+  body.insertAdjacentHTML('afterbegin', `
+    <div class="admin-gate-loading" role="status">
+      <img src="/assets/img/logo-256.webp" alt="" width="44" height="44">
+      <span>正在验证权限…</span>
+    </div>
+    <aside class="admin-sidenav" id="adminSidenav" aria-label="后台导航">
+      <div class="admin-brand-row">
+        <a href="index.html" class="admin-sidenav-brand" aria-label="UEMCraft 仪表盘">
+          <img src="/assets/img/logo-256.webp" alt="" width="24" height="24"><span>UEMCraft<br>管理后台</span>
+        </a>
+        <button class="admin-icon-btn mobile-only" id="adminClose" aria-label="收起导航">${icon('close')}</button>
+      </div>
+      <nav class="admin-sidenav-nav" aria-label="管理模块"></nav>
+      <div class="admin-sidenav-foot">
+        <a href="/account/" class="admin-profile" title="我的档案">
+          <span id="adminAvatar"></span>
+          <span><b id="adminName"></b><small id="adminRole"></small></span>
+        </a>
+        <button class="admin-icon-btn" id="logoutBtn" title="退出登录" aria-label="退出登录">${icon('logout')}<span>退出登录</span></button>
+      </div>
+    </aside>
+    <div class="admin-sidenav-backdrop"></div>
+    <header class="admin-topbar">
+      <button class="admin-icon-btn" id="adminSidenavToggle" aria-controls="adminSidenav"></button>
+      <a href="/" class="admin-topbar-back" aria-label="返回网站">←<span>返回网站</span></a>
+      <div id="adminTopbarTitle"></div>
+      <button class="admin-finder" aria-label="快速跳转" aria-haspopup="dialog">${icon('search')}<span>快速跳转</span><kbd>Ctrl K</kbd></button>
+      <div class="theme-options" role="group" aria-label="主题">
+        ${[['light','亮色模式','sun'],['dark','深色模式','moon'],['mc','MC 主题','mc_theme']].map(function (t) {
+          return '<button class="theme-option" data-theme-target="' + t[0] + '" title="' + t[1] + '" aria-label="' + t[1] + '"><img src="/assets/svg/' + t[2] + '.svg" alt=""></button>';
+        }).join('')}
+      </div>
+    </header>
+    <dialog class="admin-jump" aria-label="快速跳转">
+      <div class="admin-jump-head">${icon('search')}<input type="search" aria-label="搜索模块或操作" placeholder="搜索模块或操作" autofocus>
+        <button class="admin-icon-btn" aria-label="关闭">${icon('close')}</button>
+      </div>
+      <div class="admin-jump-results"></div>
+    </dialog>
+  `);
+
+  function setupFinder(items) {
+    var dialog = document.querySelector('.admin-jump');
+    var input = dialog.querySelector('input');
+    var results = dialog.querySelector('.admin-jump-results');
+    var trigger = document.querySelector('.admin-finder');
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd').textContent = '⌘ K';
+    var options = items.concat(items.filter(function (item) { return item.create; }).map(function (item) {
+      return { label: item.create, path: item.edit, icon: 'plus' };
+    }));
+    function filter() {
+      var q = input.value.toLowerCase().trim();
+      results.innerHTML = options.filter(function (item) {
+        return (item.label + ' ' + item.path).toLowerCase().includes(q);
+      }).map(function (item) {
+        return '<a href="' + item.path + '">' + icon(item.icon) + item.label + icon('next') + '</a>';
+      }).join('') || '<p role="status">没有匹配的模块或操作</p>';
+      results.scrollTop = 0;
     }
-    return false;
+    function open() {
+      document.querySelectorAll('#dashboardActions details[open]').forEach(function (menu) { menu.open = false; });
+      input.value = '';
+      filter();
+      dialog.showModal();
+      input.focus();
+    }
+    trigger.addEventListener('click', open);
+    dialog.querySelector('button').addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (e) {
+      if (e.target === dialog || e.target.closest('a')) dialog.close();
+    });
+    input.addEventListener('input', filter);
+    dialog.addEventListener('keydown', function (e) {
+      if (e.isComposing) return;
+      var links = Array.from(results.querySelectorAll('a'));
+      if (e.key === 'Enter' && e.target === input && links.length) links[0].click();
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        var i = links.indexOf(document.activeElement);
+        var next = e.key === 'ArrowDown' ? i + 1 : (i < 0 ? links.length - 1 : i - 1);
+        (links[next] || input).focus();
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]') && !body.classList.contains('drawer-open')) {
+        e.preventDefault();
+        open();
+      }
+    });
   }
 
-  /* ---- 按会话权限隐藏无权限的导航项（“隐藏并拦截”：接口层另有 401/403 兜底） ---- */
-  function hydrateNav() {
+  function setupSidebar() {
+    var mobile = matchMedia('(max-width: 992px)');
+    var side = document.getElementById('adminSidenav');
+    var toggle = document.getElementById('adminSidenavToggle');
+    var closeBtn = document.getElementById('adminClose');
+    var collapsed = false;
+    try { collapsed = localStorage.getItem('uemcraft-admin-compact') === '1'; } catch (e) {}
+    function layout(drawer) {
+      var narrow = mobile.matches;
+      var open = narrow ? drawer : !collapsed;
+      body.classList.toggle('drawer-open', drawer);
+      body.classList.toggle('admin-compact', !narrow && collapsed);
+      side.inert = narrow && !drawer;
+      side.setAttribute('role', drawer ? 'dialog' : 'complementary');
+      if (drawer) side.setAttribute('aria-modal', 'true');
+      else side.removeAttribute('aria-modal');
+      document.querySelectorAll('#main, .admin-topbar, .skip-link').forEach(function (el) { el.inert = drawer; });
+      toggle.innerHTML = icon(narrow ? 'menu' : 'panel');
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.title = open ? '收起导航' : '展开导航';
+      toggle.setAttribute('aria-label', toggle.title);
+      if (drawer) closeBtn.focus();
+      var active = side.querySelector('.is-active');
+      if (active && !side.inert) active.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    function close() { layout(false); toggle.focus(); }
+    toggle.addEventListener('click', function () {
+      if (!mobile.matches) {
+        collapsed = !collapsed;
+        try { localStorage.setItem('uemcraft-admin-compact', collapsed ? '1' : '0'); } catch (e) {}
+      }
+      layout(mobile.matches);
+    });
+    document.querySelector('.admin-sidenav-backdrop').addEventListener('click', close);
+    closeBtn.addEventListener('click', close);
+    side.addEventListener('keydown', function (e) {
+      if (!body.classList.contains('drawer-open')) return;
+      if (e.key === 'Escape') close();
+      if (e.key !== 'Tab') return;
+      var first = side.querySelector('a');
+      var last = document.getElementById('logoutBtn');
+      if (e.shiftKey && e.target === first) { e.preventDefault(); last.focus(); }
+      if (!e.shiftKey && e.target === last) { e.preventDefault(); first.focus(); }
+    });
+    mobile.addEventListener('change', function () { layout(false); });
+    layout(false);
+  }
+
+  function renderShell(user, Auth) {
+    var items = accessible(user);
+    var group;
+    document.querySelector('.admin-sidenav-nav').innerHTML = items.map(function (item) {
+      var heading = item.group && item.group !== group ? '<div class="admin-nav-heading">' + item.group + '</div>' : '';
+      group = item.group;
+      var active = item === current;
+      return heading + '<a class="admin-sidenav-link' + (active ? ' is-active' : '') + '" href="' + item.path + '"'
+        + (active ? ' aria-current="page"' : '') + ' title="' + item.label + '" aria-label="' + item.label + '">'
+        + icon(item.icon) + '<span class="admin-sidenav-label">' + item.label + '</span></a>';
+    }).join('');
+    var title = document.getElementById('adminTopbarTitle');
+    var crumb = document.querySelector('.admin-page-header .breadcrumb');
+    if (crumb) {
+      if (crumb.firstElementChild && crumb.firstElementChild.getAttribute('href') === '/index.html') {
+        crumb.firstElementChild.remove();
+        crumb.firstElementChild.remove();
+      }
+      title.appendChild(crumb);
+    } else title.textContent = current.label;
+    var name = user.nickname || user.player_name || '管理员';
+    Auth.setText('adminName', name);
+    Auth.setText('adminRole', user.role === 'super_admin' ? '超级管理员' : '管理员');
+    var avatar = document.getElementById('adminAvatar');
+    avatar.textContent = Array.from(name)[0];
+    if (user.avatar) {
+      var img = new Image();
+      img.alt = '';
+      img.onload = function () { avatar.replaceChildren(img); };
+      img.src = user.avatar;
+    }
+    document.getElementById('logoutBtn').addEventListener('click', Auth.logout);
+    var skip = document.querySelector('.skip-link');
+    if (skip) body.prepend(skip);
+    setupFinder(items);
+    document.querySelector('.admin-gate-loading').remove();
+    body.classList.remove('admin-gated');
+    body.classList.add('admin-verified');
+    setupSidebar();
+  }
+
+  document.addEventListener('DOMContentLoaded', async function () {
     var Auth = window.UEMAdminAuth;
-    if (!Auth) return;
-    Auth.session().then(function (user) {
-      var links = document.querySelectorAll('.admin-sidenav-link');
-      for (var i = 0; i < links.length; i++) {
-        var link = links[i];
-        var node = link.getAttribute('data-node');
-        var superOnly = link.getAttribute('data-super-only') === '1';
-        var allowed = Auth.isAdminRole(user)
-          && (!superOnly || user.role === 'super_admin')
-          && Auth.can(user, node);
-        if (!allowed) link.style.display = 'none';
-      }
-    });
-  }
-
-  /* ---- 渲染 ---- */
-  function render() {
-    var key = currentKey();
-    document.body.classList.add('admin-app');
-
-    var navLinks = '';
-    for (var i = 0; i < ADMIN_NAV.length; i++) {
-      var item = ADMIN_NAV[i];
-      var active = isActive(item);
-      navLinks += '<a href="' + item.path + '" class="admin-sidenav-link' + (active ? ' is-active' : '') + '"'
-        + (item.node ? ' data-node="' + item.node + '"' : '')
-        + (item.superOnly ? ' data-super-only="1"' : '')
-        + (active ? ' aria-current="page"' : '') + '>';
-      navLinks += '<span class="admin-sidenav-icon" aria-hidden="true">' + item.icon + '</span>';
-      navLinks += '<span class="admin-sidenav-label">' + item.label + '</span>';
-      navLinks += '</a>';
+    try {
+      var user = await Auth.gate(current.node, current.superOnly);
+      renderShell(user, Auth);
+    } catch (err) {
+      if (err.redirected) return;
+      var loader = document.querySelector('.admin-gate-loading');
+      if (!loader) throw err;
+      loader.querySelector('span').textContent = '暂时无法验证管理权限，请检查网络后重试。';
+      loader.insertAdjacentHTML('beforeend', '<button class="btn btn-primary">重新验证</button><a href="/">返回网站</a>');
+      loader.querySelector('button').onclick = function () { location.reload(); };
     }
-
-    var html = '';
-
-    /* ---- 左侧竖向导航 ---- */
-    html += '<aside class="admin-sidenav" id="adminSidenav" aria-label="后台导航">';
-    html += '<a href="index.html" class="admin-sidenav-brand">';
-    html += '<img src="/assets/img/logo-256.webp" alt="" width="24" height="24">';
-    html += '<span>UEMCraft<br>管理后台</span>';
-    html += '</a>';
-    html += '<nav class="admin-sidenav-nav">' + navLinks + '</nav>';
-    html += '<div class="admin-sidenav-foot">';
-    html += '<button type="button" class="admin-sidenav-logout" id="logoutBtn">退出登录</button>';
-    html += '</div>';
-    html += '</aside>';
-
-    /* ---- 顶部工具条 ---- */
-    html += '<header class="admin-topbar">';
-    html += '<button type="button" class="admin-sidenav-toggle" id="adminSidenavToggle"'
-      + ' aria-label="展开导航" aria-expanded="false" aria-controls="adminSidenav">'
-      + '<span></span><span></span><span></span></button>';
-    html += '<a href="/index.html" class="admin-topbar-back">← 返回网站</a>';
-    html += '<span class="admin-topbar-title" id="adminTopbarTitle"></span>';
-    html += '<div class="admin-topbar-right">';
-    html += '<div class="theme-options admin-topbar-theme">';
-    html += '<button class="theme-option" data-theme-target="light" title="亮色模式" aria-label="亮色模式"><img src="/assets/svg/sun.svg" alt="" width="18" height="18"></button>';
-    html += '<button class="theme-option" data-theme-target="dark" title="深色模式" aria-label="深色模式"><img src="/assets/svg/moon.svg" alt="" width="18" height="18"></button>';
-    html += '<button class="theme-option" data-theme-target="mc" title="MC 主题" aria-label="MC 主题"><img src="/assets/svg/mc_theme.svg" alt="" width="18" height="18"></button>';
-    html += '</div>';
-    html += '</div></header>';
-
-    /* ---- 权限门控：校验通过前隐藏全部内容，仅显示验证指示 ----
-       同步加类（在浏览器绘制前执行），无论网络多慢都不会闪现管理界面；
-       DOMContentLoaded 后由 admin-auth.js 的 gate() 完成校验并解除。 */
-    document.body.classList.add('admin-gated');
-    html += '<div class="admin-gate-loading" aria-live="polite">'
-      + '<img src="/assets/img/logo-256.webp" alt="" width="40" height="40">'
-      + '<span>正在验证权限…</span></div>';
-
-    document.write(html);
-
-    /* ---- 顶栏标题 = 当前导航项名称 ---- */
-    for (var j = 0; j < ADMIN_NAV.length; j++) {
-      if (ADMIN_NAV[j].match.indexOf(key) !== -1) {
-        window.__adminPageLabel = ADMIN_NAV[j].label;
-        break;
-      }
-    }
-
-    /* ---- 外壳自身的控件绑定 ---- */
-    document.addEventListener('DOMContentLoaded', function () {
-      var title = document.getElementById('adminTopbarTitle');
-      if (title && window.__adminPageLabel) title.textContent = window.__adminPageLabel;
-
-      /* ---- 门控校验：通过后解除隐藏并按权限过滤侧栏 ---- */
-      var Auth = window.UEMAdminAuth;
-      if (Auth) {
-        Auth.gate().then(function (user) {
-          document.body.classList.remove('admin-gated');
-          document.body.classList.add('admin-verified');
-          var gateEl = document.querySelector('.admin-gate-loading');
-          if (gateEl) gateEl.remove();
-          hydrateNav(user);
-          window.__adminUser = user;
-        }).catch(function () {
-          // gate 内部已跳转登录页，这里仅兜底移除加载指示
-          var gateEl = document.querySelector('.admin-gate-loading');
-          if (gateEl) gateEl.remove();
-        });
-      } else {
-        document.body.classList.remove('admin-gated');
-      }
-
-      hydrateNav();
-
-      /* 退出登录：按钮由本组件注入，故绑定也放在这里，
-         各页模块（admin-list.js / admin-edit.js / admin-dashboard.js）不再重复实现。 */
-      var logout = document.getElementById('logoutBtn');
-      if (logout) {
-        logout.addEventListener('click', function () {
-          var Auth = window.UEMAdminAuth;
-          if (Auth) { Auth.logout(); return; }
-          // 兜底：admin-auth.js 未加载时也要能退出，不能变成死按钮
-          location.href = 'login.html';
-        });
-      }
-
-      var toggle = document.getElementById('adminSidenavToggle');
-      var sidenav = document.getElementById('adminSidenav');
-      if (!toggle || !sidenav) return;
-
-      // 抽屉遮罩
-      var backdrop = document.createElement('div');
-      backdrop.className = 'admin-sidenav-backdrop';
-      document.body.appendChild(backdrop);
-
-      function setOpen(open) {
-        sidenav.classList.toggle('is-open', open);
-        backdrop.classList.toggle('is-open', open);
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      }
-
-      toggle.addEventListener('click', function () {
-        setOpen(!sidenav.classList.contains('is-open'));
-      });
-      backdrop.addEventListener('click', function () { setOpen(false); });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') setOpen(false);
-      });
-      sidenav.addEventListener('click', function (e) {
-        if (e.target.closest('a')) setOpen(false);
-      });
-    });
-  }
-
-  /* 单一数据源对外暴露：仪表盘行等派生视图共用，避免两处维护 */
-  window.UEMAdminNav = ADMIN_NAV;
-
-  render();
+  });
 })();

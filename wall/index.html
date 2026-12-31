@@ -23,14 +23,15 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/community-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -48,25 +49,25 @@
   </div>
 </section>
 
-<!-- Post Form -->
-<section class="section section-alt">
-  <div class="container">
+<div class="section section-alt">
+ <div class="container wall-layout">
+  <section class="wall-editor" aria-labelledby="writeTitle">
     <div class="section-head reveal">
       <span class="section-label">WRITE</span>
-      <h2>写留言</h2>
+      <h2 id="writeTitle">写留言</h2>
     </div>
     <div class="wall-form-wrap reveal">
       <form id="wallForm" class="wall-form" novalidate>
         <div class="form-group">
           <label for="wallName">昵称</label>
-          <input type="text" id="wallName" class="form-input" placeholder="怎么称呼你？" maxlength="20" required>
-          <div class="form-error">昵称长度需在 2–20 个字符之间</div>
+          <input type="text" id="wallName" class="form-input" placeholder="怎么称呼你？" maxlength="20" required autocomplete="nickname" aria-describedby="nameError">
+          <div id="nameError" class="form-error">昵称长度需在 2–20 个字符之间</div>
         </div>
         <div class="form-group">
           <label for="wallContent">留言内容</label>
-          <textarea id="wallContent" class="form-textarea" rows="4" placeholder="想对 UEMCraft 说点什么…" maxlength="500" required></textarea>
+          <textarea id="wallContent" class="form-textarea" rows="4" placeholder="想对 UEMCraft 说点什么…" maxlength="500" required aria-describedby="contentError"></textarea>
           <div class="wall-char-count"><span id="charCount">0</span> / 500</div>
-          <div class="form-error">留言内容不能为空，且不能超过 500 个字符</div>
+          <div id="contentError" class="form-error">留言内容不能为空，且不能超过 500 个字符</div>
         </div>
         <div class="wall-form-actions">
           <button type="submit" class="btn btn-primary" id="submitBtn">发表留言</button>
@@ -74,39 +75,37 @@
         </div>
       </form>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- Message List -->
-<section class="section">
-  <div class="container">
+  <section class="wall-board" aria-labelledby="messagesTitle">
     <div class="section-head reveal">
       <span class="section-label">MESSAGES</span>
-      <h2>大家的留言</h2>
-      <p class="text-muted">已有 <strong id="totalCount">0</strong> 条留言</p>
+      <h2 id="messagesTitle" tabindex="-1">大家的留言</h2>
+      <p class="text-muted" id="wallTotal" hidden>已有 <strong id="totalCount">0</strong> 条留言</p>
     </div>
 
-    <div id="wallList" class="wall-list reveal">
+    <div id="wallList" class="wall-list">
       <div class="wall-loading">正在加载留言…</div>
     </div>
 
     <div id="wallPagination" class="wall-pagination" style="display:none;">
       <button class="btn btn-ghost btn-sm" id="prevPage" disabled>‹ 上一页</button>
-      <span id="pageInfo" class="wall-page-info"></span>
+      <span id="pageInfo" class="wall-page-info" aria-live="polite"></span>
       <button class="btn btn-ghost btn-sm" id="nextPage" disabled>下一页 ›</button>
     </div>
-  </div>
-</section>
+  </section>
+ </div>
+</div>
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
-<script defer src="/js/wall.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
+<script defer src="/js/wall.js?v=f3054e8"></script>
 </body>
 </html>

@@ -6,66 +6,59 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
   <title>管理后台 — UEMCraft</title>
-  <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <script src="/js/admin-theme.js?v=f3054e8"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="css/shell.css?v=f3054e8">
+  <link rel="stylesheet" href="css/admin.css?v=f3054e8">
+  <link rel="stylesheet" href="css/dashboard.css?v=f3054e8">
 </head>
-<body>
-<script src="/js/components-admin.js?v=9a87c27"></script>
+<body class="admin-app admin-gated">
+<noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
+<script src="/js/components-admin.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
-
-
-
-<!-- ====== Main ====== -->
 <main id="main">
-
-<div class="admin-page-header">
-  <h1>管理后台</h1>
-  <p class="hero-sub">UEMCraft 内容管理系统</p>
-  <nav class="breadcrumb" aria-label="面包屑">
-    <a href="/index.html">首页</a> <span>/</span> <span>管理后台</span>
-  </nav>
-</div>
-
-<section class="section">
-  <div class="container">
-    <div class="admin-dashboard-list" id="dashboardList"></div>
+  <div class="container dashboard">
+    <header class="dashboard-header">
+      <div>
+        <h1>管理后台</h1>
+        <p><span id="welcome">欢迎回来</span><span id="dashboardDate"></span></p>
+      </div>
+      <div id="dashboardActions"></div>
+    </header>
+    <div class="dashboard-heading">
+      <h2 id="overviewHeading">内容概览</h2>
+      <span id="dashboardTime" role="status"></span>
+      <button class="btn btn-ghost btn-sm" id="refreshDashboard">刷新</button>
+    </div>
+    <p id="dashboardError" role="alert" hidden></p>
+    <div id="dashboardList" aria-busy="true"></div>
+    <div class="dashboard-columns">
+      <section class="dashboard-panel" id="recentPanel" hidden>
+        <div class="dashboard-heading">
+          <h2>最近更新</h2>
+          <select id="recentType" aria-label="筛选最近更新的类型">
+            <option value="">全部类型</option>
+          </select>
+        </div>
+        <div id="recentList"></div>
+      </section>
+      <section class="dashboard-panel" id="modulePanel" hidden>
+        <div class="dashboard-heading"><h2>站点与社区</h2></div>
+        <div id="moduleList"></div>
+      </section>
+    </div>
   </div>
-</section>
-
 </main>
 
-
-
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/admin-dashboard.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/admin-auth.js?v=f3054e8"></script>
+<script defer src="/js/admin-dashboard.js?v=f3054e8"></script>
 </body>
 </html>

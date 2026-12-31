@@ -6,44 +6,29 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
   <title>留言墙管理 — UEMCraft</title>
-  <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <script src="/js/admin-theme.js?v=f3054e8"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="css/shell.css?v=f3054e8">
+  <link rel="stylesheet" href="css/admin.css?v=f3054e8">
+  <link rel="stylesheet" href="css/operations.css?v=f3054e8">
 </head>
-<body>
-<script src="/js/components-admin.js?v=9a87c27"></script>
+<body class="admin-app admin-gated">
+<noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
+<script src="/js/components-admin.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
-
-
-
 
 <!-- ====== Main ====== -->
 <main id="main">
 
 <div class="admin-page-header">
   <h1>留言墙管理</h1>
-  <p class="hero-sub">审核 / 编辑 / 删除留言</p>
+  <p class="hero-sub">查看审核记录，管理留言的公开状态与内容</p>
   <nav class="breadcrumb" aria-label="面包屑">
     <a href="/index.html">首页</a> <span>/</span> <a href="index.html">管理后台</a> <span>/</span> <span>留言墙</span>
   </nav>
@@ -54,14 +39,14 @@
   <div class="container">
 
     <div class="admin-toolbar">
-      <div class="admin-tabs" role="tablist" aria-label="状态筛选">
-        <button class="admin-tab is-active" data-status="all">全部</button>
-        <button class="admin-tab" data-status="approved">已通过</button>
-        <button class="admin-tab" data-status="hidden">已屏蔽</button>
+      <div class="admin-tabs" role="group" aria-label="状态筛选">
+        <button class="admin-tab is-active" data-status="all" aria-pressed="true">全部</button>
+        <button class="admin-tab" data-status="approved" aria-pressed="false">已通过</button>
+        <button class="admin-tab" data-status="hidden" aria-pressed="false">已屏蔽</button>
       </div>
       <div class="admin-toolbar-right">
-        <span class="text-muted">共 <strong id="adminTotalCount">0</strong> 条</span>
-        <button class="btn btn-ghost btn-sm" id="adminLogoutBtn">退出</button>
+        <span class="text-muted">共 <strong id="adminTotalCount" role="status">—</strong> 条</span>
+        <button class="btn btn-ghost btn-sm" id="adminRefreshBtn">刷新</button>
       </div>
     </div>
 
@@ -80,15 +65,8 @@
 
 </main>
 
-
-
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/wall-admin.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/admin-auth.js?v=f3054e8"></script>
+<script defer src="/js/wall-admin.js?v=f3054e8"></script>
 </body>
 </html>

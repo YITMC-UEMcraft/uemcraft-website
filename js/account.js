@@ -52,6 +52,8 @@
 
   function renderSocialRows() {
     var list = document.getElementById('socialList');
+    document.getElementById('addSocialBtn').disabled = state.socialLinks.length >= MAX_SOCIAL;
+    document.getElementById('socialError').textContent = '';
     if (!state.socialLinks.length) {
       list.innerHTML = '<div class="form-hint">暂无社交链接</div>';
       return;
@@ -60,9 +62,9 @@
     for (var i = 0; i < state.socialLinks.length; i++) {
       var link = state.socialLinks[i];
       html += '<div class="account-social-row" data-index="' + i + '">';
-      html += '<input type="text" class="form-input" data-field="label" maxlength="20" placeholder="名称（如 B站）" value="' + escapeAttr(link.label) + '">';
-      html += '<input type="text" class="form-input" data-field="url" maxlength="200" placeholder="https://…" value="' + escapeAttr(link.url) + '">';
-      html += '<button type="button" class="btn btn-ghost account-social-remove">删除</button>';
+      html += '<input type="text" class="form-input" data-field="label" aria-label="链接 ' + (i + 1) + ' 的名称" maxlength="20" placeholder="名称（如 B站）" value="' + escapeAttr(link.label) + '">';
+      html += '<input type="url" class="form-input" data-field="url" aria-label="链接 ' + (i + 1) + ' 的地址" maxlength="200" placeholder="https://…" value="' + escapeAttr(link.url) + '">';
+      html += '<button type="button" class="btn btn-ghost account-social-remove" aria-label="删除链接 ' + (i + 1) + '">删除</button>';
       html += '</div>';
     }
     list.innerHTML = html;
@@ -133,27 +135,37 @@
     document.getElementById('contact').value = user.contact || '';
     document.getElementById('showContact').checked = !!user.show_contact;
     document.getElementById('isPublic').checked = !!user.is_public;
-    document.getElementById('publicLink').href = '/profile/?id=' + user.id;
+    var publicLink = document.getElementById('publicLink');
+    publicLink.href = '/profile/?id=' + user.id;
+    publicLink.style.display = user.is_public ? '' : 'none';
 
     renderSocialRows();
     renderPlayers();
   }
 
+  function socialError(index, field, message) {
+    var input = document.querySelector('[data-index="' + index + '"] [data-field="' + field + '"]');
+    document.getElementById('socialError').textContent = message;
+    input.classList.add('is-error');
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', 'socialError');
+    input.focus();
+    return null;
+  }
+
   /* 收集并校验表单；校验失败返回 null 并提示 */
   function collectPayload() {
-    var message = document.getElementById('formMessage');
     var links = [];
+    var urls = document.querySelectorAll('#socialList [data-field="url"]');
     for (var i = 0; i < state.socialLinks.length; i++) {
       var label = state.socialLinks[i].label.trim();
       var url = state.socialLinks[i].url.trim();
       if (label === '' && url === '') continue; // 空行视为未使用
       if (label === '' || url === '') {
-        setMessage(message, '社交链接的名称与地址需填写完整', 'error');
-        return null;
+        return socialError(i, label ? 'url' : 'label', '社交链接的名称与地址需填写完整');
       }
-      if (url.indexOf('http://') !== 0 && url.indexOf('https://') !== 0) {
-        setMessage(message, '社交链接地址应以 http:// 或 https:// 开头', 'error');
-        return null;
+      if (!/^https?:\/\/[^\s/]/.test(url) || urls[i].validity.typeMismatch) {
+        return socialError(i, 'url', '社交链接地址应以 http:// 或 https:// 开头');
       }
       links.push({ label: label, url: url });
     }
@@ -164,12 +176,20 @@
       contact: document.getElementById('contact').value.trim(),
       show_contact: document.getElementById('showContact').checked ? 1 : 0,
       social_links: links,
-      player_uuid: selected ? selected.value : '',
+      player_uuid: selected ? selected.value : undefined,
       is_public: document.getElementById('isPublic').checked ? 1 : 0
     };
   }
 
   function bindForm() {
+    var form = document.getElementById('profileForm');
+    var message = document.getElementById('formMessage');
+    var revision = 0;
+    function markEdited() {
+      revision++;
+      setMessage(message, '', '');
+    }
+    form.addEventListener('input', markEdited);
     var bio = document.getElementById('bio');
     bio.addEventListener('input', function () {
       document.getElementById('bioCount').textContent = String(bio.value.length);
@@ -180,33 +200,42 @@
     socialList.addEventListener('input', function (e) {
       var row = e.target.closest ? e.target.closest('.account-social-row') : null;
       if (!row || !e.target.dataset.field) return;
+      var invalid = socialList.querySelector('[aria-invalid]');
+      if (invalid) {
+        invalid.classList.remove('is-error');
+        invalid.removeAttribute('aria-invalid');
+        invalid.removeAttribute('aria-describedby');
+        document.getElementById('socialError').textContent = '';
+      }
       state.socialLinks[parseInt(row.dataset.index, 10)][e.target.dataset.field] = e.target.value;
     });
     socialList.addEventListener('click', function (e) {
-      if (!e.target.classList || !e.target.classList.contains('account-social-remove')) return;
+      if (!e.target.closest('.account-social-remove')) return;
       var row = e.target.closest('.account-social-row');
-      state.socialLinks.splice(parseInt(row.dataset.index, 10), 1);
+      var index = parseInt(row.dataset.index, 10);
+      state.socialLinks.splice(index, 1);
+      markEdited();
       renderSocialRows();
+      var buttons = socialList.querySelectorAll('.account-social-remove');
+      (buttons[index] || buttons[index - 1] || document.getElementById('addSocialBtn')).focus();
     });
     document.getElementById('addSocialBtn').addEventListener('click', function () {
-      var message = document.getElementById('formMessage');
-      if (state.socialLinks.length >= MAX_SOCIAL) {
-        setMessage(message, '社交链接最多 ' + MAX_SOCIAL + ' 条', 'error');
-        return;
-      }
+      if (state.socialLinks.length >= MAX_SOCIAL) return;
+      markEdited();
       state.socialLinks.push({ label: '', url: '' });
       renderSocialRows();
       var rows = socialList.querySelectorAll('.account-social-row');
       if (rows.length) rows[rows.length - 1].querySelector('input').focus();
     });
 
-    document.getElementById('profileForm').addEventListener('submit', function (e) {
+    form.addEventListener('submit', function (e) {
       e.preventDefault();
+      var saveBtn = document.getElementById('saveBtn');
+      if (saveBtn.disabled) return;
       var payload = collectPayload();
       if (!payload) return;
 
-      var message = document.getElementById('formMessage');
-      var saveBtn = document.getElementById('saveBtn');
+      var savedRevision = revision;
       saveBtn.disabled = true;
       setMessage(message, '保存中…', 'info');
 
@@ -217,8 +246,13 @@
       }).then(function (res) {
         return res.json().then(function (json) {
           if (res.ok && json.success) {
-            fillForm(json.data);
-            setMessage(message, '已保存', 'success');
+            if (revision === savedRevision) {
+              fillForm(json.data);
+              setMessage(message, '已保存', 'success');
+            } else {
+              document.getElementById('publicLink').style.display = json.data.is_public ? '' : 'none';
+              setMessage(message, '上次修改已保存，仍有新改动', 'info');
+            }
           } else if (res.status === 401) {
             setMessage(message, '登录已过期，正在刷新…', 'error');
             setTimeout(function () { location.reload(); }, 1200);

@@ -107,8 +107,18 @@
     requestAnimationFrame(draw);
   }
 
+  // 返回已缓存的页面时恢复交互。
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    overlay.classList.remove('is-active');
+    if (ptLogo) ptLogo.removeEventListener('animationiteration', spawnPtRipple);
+    finishTopBar();
+  });
+
   /* ---- 拦截内部链接 ---- */
   document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var link = e.target.closest('a[href]');
     if (!link) return;
 
@@ -125,7 +135,7 @@
     if (url.pathname === location.pathname && url.search === location.search) return;
 
     // 排除 API 请求等非页面链接
-    if (url.pathname.includes('/api/')) return;
+    if (url.pathname.includes('/api/') || url.pathname.includes('/assets/')) return;
 
     e.preventDefault();
 

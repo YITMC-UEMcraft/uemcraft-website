@@ -23,6 +23,8 @@
 
   var currentPage = 1;
   var totalPages = 1;
+  var pendingList;
+  var messageTimer;
 
   /* ---- Helpers ---- */
   function pad(n) { return n < 10 ? '0' + n : n; }
@@ -40,10 +42,11 @@
   }
 
   function showFormMessage(msg, type) {
+    clearTimeout(messageTimer);
     formMessage.textContent = msg;
     formMessage.className = 'wall-form-message is-' + (type || 'info');
     if (msg) {
-      setTimeout(function() {
+      messageTimer = setTimeout(function() {
         formMessage.textContent = '';
         formMessage.className = 'wall-form-message';
       }, 5000);
@@ -65,31 +68,45 @@
   }
 
   /* ---- Fetch messages ---- */
-  function loadMessages(page) {
+  function loadMessages(page, moveToList) {
     page = page || 1;
-    wallList.innerHTML = '<div class="wall-loading">正在加载留言…</div>';
+    pagination.style.display = 'none';
+    wallList.innerHTML = '<div class="wall-loading" role="status">正在加载留言…</div>';
+    if (moveToList) {
+      var heading = document.getElementById('messagesTitle');
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start' });
+    }
+
+    function failed(error) {
+      wallList.innerHTML = '<div class="wall-empty" role="alert">' + escapeHtml(error || '加载失败') +
+        ' <button type="button" class="btn btn-ghost btn-sm">重试</button></div>';
+      wallList.querySelector('button').onclick = function() { loadMessages(page, true); };
+    }
 
     var xhr = new XMLHttpRequest();
+    if (pendingList) {
+      pendingList.onreadystatechange = null;
+      pendingList.abort();
+    }
+    pendingList = xhr;
     xhr.open('GET', API_URL + '?action=list&page=' + page + '&limit=' + LIMIT, true);
     xhr.onreadystatechange = function() {
       if (xhr.readyState !== 4) return;
-      if (xhr.status !== 200) {
-        wallList.innerHTML = '<div class="wall-empty">加载失败，请刷新页面重试。</div>';
-        return;
-      }
+      pendingList = null;
+      if (xhr.status !== 200) return failed();
       try {
         var res = JSON.parse(xhr.responseText);
-        if (!res.success) {
-          wallList.innerHTML = '<div class="wall-empty">' + escapeHtml(res.error || '加载失败') + '</div>';
-          return;
-        }
-        renderMessages(res.data);
+        if (!res.success) return failed(res.error);
+        if (res.pages > 0 && page > res.pages) return loadMessages(res.pages, moveToList);
         currentPage = res.page;
         totalPages = res.pages;
         totalCount.textContent = res.total;
+        document.getElementById('wallTotal').hidden = false;
+        renderMessages(res.data);
         renderPagination();
       } catch (e) {
-        wallList.innerHTML = '<div class="wall-empty">加载失败，请刷新页面重试。</div>';
+        failed();
       }
     };
     xhr.send();
@@ -98,7 +115,6 @@
   function renderMessages(data) {
     if (!data || data.length === 0) {
       wallList.innerHTML = '<div class="wall-empty">还没有留言，来做第一个留言的人吧！</div>';
-      pagination.style.display = 'none';
       return;
     }
 
@@ -116,10 +132,10 @@
     });
     wallList.innerHTML = '';
     wallList.appendChild(frag);
-    pagination.style.display = totalPages > 1 ? 'flex' : 'none';
   }
 
   function renderPagination() {
+    pagination.style.display = totalPages > 1 ? '' : 'none';
     prevBtn.disabled = currentPage <= 1;
     nextBtn.disabled = currentPage >= totalPages;
     pageInfo.textContent = currentPage + ' / ' + totalPages;
@@ -129,16 +145,14 @@
   if (prevBtn) {
     prevBtn.addEventListener('click', function() {
       if (currentPage > 1) {
-        loadMessages(currentPage - 1);
-        document.getElementById('main').scrollIntoView({ behavior: 'smooth' });
+        loadMessages(currentPage - 1, true);
       }
     });
   }
   if (nextBtn) {
     nextBtn.addEventListener('click', function() {
       if (currentPage < totalPages) {
-        loadMessages(currentPage + 1);
-        document.getElementById('main').scrollIntoView({ behavior: 'smooth' });
+        loadMessages(currentPage + 1, true);
       }
     });
   }
@@ -147,27 +161,14 @@
   if (form) {
     form.addEventListener('submit', function(e) {
       e.preventDefault();
+      if (submitBtn.disabled) return;
 
       var name = (nameInput.value || '').trim();
       var content = (contentInput.value || '').trim();
-      var hasError = false;
-
-      // Validate
-      if (!name || name.length < 2 || name.length > 20) {
-        nameInput.classList.add('is-error');
-        hasError = true;
-      } else {
-        nameInput.classList.remove('is-error');
-      }
-
-      if (!content || content.length > 500) {
-        contentInput.classList.add('is-error');
-        hasError = true;
-      } else {
-        contentInput.classList.remove('is-error');
-      }
-
-      if (hasError) return;
+      setInvalid(nameInput, Array.from(name).length < 2 || name.length > 20);
+      setInvalid(contentInput, !content || content.length > 500);
+      var invalid = form.querySelector('[aria-invalid="true"]');
+      if (invalid) return invalid.focus();
 
       setLoading(true);
       showFormMessage('');
@@ -188,8 +189,11 @@
             } else {
               showFormMessage('留言发表成功！', 'success');
             }
-            form.reset();
-            charCount.textContent = '0';
+            if (nameInput.value.trim() === name && contentInput.value.trim() === content) {
+              form.reset();
+              charCount.textContent = '0';
+              charCount.classList.remove('is-max');
+            }
             loadMessages(1);
           } else {
             showFormMessage(res.error || '发表失败，请稍后重试', 'error');
@@ -202,8 +206,12 @@
     });
 
     // Clear error on input
-    nameInput.addEventListener('input', function() { nameInput.classList.remove('is-error'); });
-    contentInput.addEventListener('input', function() { contentInput.classList.remove('is-error'); });
+    function setInvalid(el, invalid) {
+      el.classList.toggle('is-error', invalid);
+      el.setAttribute('aria-invalid', String(invalid));
+    }
+    nameInput.addEventListener('input', function() { setInvalid(nameInput, false); });
+    contentInput.addEventListener('input', function() { setInvalid(contentInput, false); });
   }
 
   /* ---- Init ---- */

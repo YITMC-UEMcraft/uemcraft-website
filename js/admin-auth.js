@@ -1,168 +1,155 @@
-/**
- * admin-auth.js — UEMCraft 统一管理后台认证模块
- * ------------------------------------------------
- * 后台已改为皮肤站 OAuth 会话鉴权（cookie），不再使用静态令牌。
- * 提供：会话读取（角色 + 权限节点）、带会话的 API 请求、页面守卫、登出。
- * 供 admin/*.html 与 js/admin-*.js 复用。
- */
+/* /admin/ 共用会话和请求工具。权限最终由每个 PHP 接口校验。 */
 window.UEMAdminAuth = (function () {
   'use strict';
 
-  var sessionCache = null;
+  var sessionRequest;
+  var loggingOut = false;
 
-  /**
-   * 读取当前会话（含 role 与 perms），未登录返回 null。
-   * 结果缓存在内存，登出后清空。
-   */
+  // 外壳和页面模块共享同一个进行中的请求。网络失败与未登录分别处理。
   function session() {
-    if (sessionCache) {
-      return Promise.resolve(sessionCache);
+    if (!sessionRequest) {
+      var controller = new AbortController();
+      var timeout = setTimeout(function () { controller.abort(); }, 12000);
+      sessionRequest = fetch('/api/auth.php?action=me', {
+        credentials: 'same-origin', cache: 'no-store', signal: controller.signal
+      }).then(async function (res) {
+        if (res.status === 401) return null;
+        var json = await res.json();
+        if (!res.ok || !json.success || !json.data) throw new Error('会话读取失败');
+        return json.data;
+      }).catch(function (err) {
+        sessionRequest = null;
+        throw err;
+      }).finally(function () { clearTimeout(timeout); });
     }
-    return fetch('../api/auth.php?action=me', { credentials: 'same-origin' }).then(function (res) {
-      if (res.status === 401) return null;
-      return res.json().then(function (json) {
-        if (!res.ok || !json.success || !json.data) return null;
-        sessionCache = json.data;
-        return sessionCache;
-      });
-    }).catch(function () {
-      return null;
-    });
+    return sessionRequest;
   }
 
-  /** 是否为管理员角色（admin / super_admin） */
   function isAdminRole(user) {
     return !!user && (user.role === 'admin' || user.role === 'super_admin');
   }
 
-  /** 在给定会话下是否拥有节点（超管恒为 true；node 为空表示只要求管理员身份） */
   function can(user, node) {
-    if (!isAdminRole(user)) return false;
-    if (user.role === 'super_admin') return true;
-    return !node || (user.perms || []).indexOf(node) !== -1;
+    return isAdminRole(user) && (user.role === 'super_admin' || !node || (user.perms || []).includes(node));
   }
 
-  /**
-   * 带会话的 API 请求。
-   * 401 → 跳登录页并 reject；403 → reject 带 forbidden 标记的错误（页面自行提示）；
-   * 其余状态返回解析后的 JSON（调用方检查 json.success）。
-   */
-  function api(url, options) {
-    options = options || {};
-    options.credentials = 'same-origin';
-    return fetch(url, options).then(function (res) {
-      if (res.status === 401) {
-        redirectToLogin();
-        return Promise.reject(new Error('401'));
+  var redirecting = false;
+  function redirectToLogin(query) {
+    if (redirecting) return;
+    redirecting = true;
+    // 外壳与页面可能同时发现会话过期。若用户取消离开，允许下次重试。
+    setTimeout(function () { redirecting = false; }, 1000);
+    var back = location.pathname + location.search + location.hash;
+    var suffix = location.pathname.endsWith('/login.html') || back === '/admin/'
+      ? '' : '?return=' + encodeURIComponent(back);
+    location.replace('/admin/login.html' + (query || suffix));
+  }
+
+  async function requireAuth(node, superOnly) {
+    var user = await session();
+    if (!user || !can(user, node) || (superOnly && user.role !== 'super_admin')) {
+      redirectToLogin(user ? '?denied=1' : '');
+      var err = new Error(user ? '没有该模块的操作权限' : '请先登录');
+      err.redirected = true;
+      throw err;
+    }
+    return user;
+  }
+
+  // 保留业务错误的 JSON，调用方可读取 success 和 error。
+  async function api(url, options) {
+    var res;
+    try {
+      res = await fetch(url, Object.assign({ cache: 'no-store' }, options, { credentials: 'same-origin' }));
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      throw new Error('网络连接失败，请检查网络后重试');
+    }
+    if (res.status === 401) {
+      sessionRequest = null;
+      redirectToLogin();
+      var expired = new Error('登录已过期，请重新登录');
+      expired.redirected = true;
+      throw expired;
+    }
+    var json;
+    try { json = await res.json(); } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      if (res.status === 413) throw new Error('上传文件过大，请缩小文件后重试');
+    }
+    if (res.status === 403) {
+      var err = new Error((json && json.error) || '没有操作权限');
+      err.forbidden = true;
+      throw err;
+    }
+    if (!json || (!res.ok && json.success)) throw new Error('服务器响应异常（' + res.status + '），请稍后重试');
+    return json;
+  }
+
+  async function logout() {
+    if (loggingOut || !window.dispatchEvent(new Event('admin:beforelogout', { cancelable: true }))) return;
+    loggingOut = true;
+    var btn = document.getElementById('logoutBtn');
+    if (btn) btn.disabled = true;
+    try {
+      var res = await fetch('/api/auth.php?action=logout', { method: 'POST', credentials: 'same-origin' });
+      if (res.status !== 401 && (!res.ok || !(await res.json()).success)) throw new Error();
+      sessionRequest = null;
+      location.replace('/admin/login.html');
+    } catch (e) {
+      loggingOut = false;
+      if (btn) btn.disabled = false;
+      toast('退出失败，请检查网络后重试', 'error');
+    }
+  }
+
+  // 退出前先询问，避免先销毁会话再弹出浏览器的离开提示。
+  function guardChanges(hasChanges, isBusy) {
+    window.addEventListener('beforeunload', function (e) {
+      if (!loggingOut && (hasChanges() || (isBusy && isBusy()))) {
+        e.preventDefault();
+        e.returnValue = '';
       }
-      return res.json().then(function (json) {
-        if (res.status === 403) {
-          var err = new Error((json && json.error) || '没有操作权限');
-          err.forbidden = true;
-          throw err;
-        }
-        return json;
-      });
+    });
+    window.addEventListener('admin:beforelogout', function (e) {
+      if (isBusy && isBusy()) {
+        e.preventDefault();
+        toast('操作尚未完成，请稍后再退出');
+      } else if (hasChanges() && !window.confirm('更改尚未保存，确定放弃更改并退出登录吗？')) {
+        e.preventDefault();
+      }
     });
   }
 
-  /** 跳转登录页（根据当前路径自动判断） */
-  function redirectToLogin(extraQuery) {
-    var current = window.location.pathname;
-    var base = current.indexOf('/admin/') !== -1 ? 'login.html' : '../admin/login.html';
-    window.location.href = base + (extraQuery || '');
-  }
-
-  /**
-   * 页面门控：所有 admin 页面在展示内容前必须通过。
-   * 未登录 → 跳登录页；已登录但无管理员角色 → 跳登录卡（denied 提示）。
-   * 通过后返回 user（结果缓存在 session()，页面模块的 requireAuth 无二次请求）。
-   */
-  function gate() {
-    return session().then(function (user) {
-      if (!user) {
-        redirectToLogin();
-        return Promise.reject(new Error('401'));
-      }
-      if (!isAdminRole(user)) {
-        redirectToLogin('?denied=1');
-        return Promise.reject(new Error('forbidden'));
-      }
-      return user;
-    });
-  }
-
-  /**
-   * 页面守卫：门控通过后校验模块节点。
-   * 缺节点同样跳登录卡（denied 提示），与门控行为保持一致；
-   * node 为空时只要求管理员身份（仪表盘）。
-   */
-  function requireAuth(node) {
-    return session().then(function (user) {
-      if (!user) {
-        redirectToLogin();
-        return Promise.reject(new Error('401'));
-      }
-      if (!isAdminRole(user)) {
-        redirectToLogin('?denied=1');
-        return Promise.reject(new Error('forbidden'));
-      }
-      if (!can(user, node)) {
-        redirectToLogin('?denied=1');
-        return Promise.reject(new Error('forbidden'));
-      }
-      return user;
-    });
-  }
-
-  /** 登出：销毁本站会话并回登录页 */
-  function logout() {
-    sessionCache = null;
-    fetch('../api/auth.php?action=logout', { method: 'POST', credentials: 'same-origin' })
-      .catch(function () {})
-      .then(function () {
-        redirectToLogin();
-      });
-  }
-
-  /* ---- 工具函数（供 admin 子模块复用） ---- */
-  function escapeHtml(text) {
-    var u = window.UEMUtils;
-    return u ? u.escapeHtml(text) : (function () {
-      var d = document.createElement('div');
-      d.textContent = text || '';
-      return d.innerHTML;
-    })();
-  }
-
-  function setText(id, val) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = val;
-  }
-
-  function showMessage(el, text, type) {
-    if (!el) return;
+  function toast(text, type) {
+    var region = document.getElementById('adminNotices');
+    if (!region) {
+      region = document.createElement('div');
+      region.id = 'adminNotices';
+      document.body.appendChild(region);
+    }
+    var el = document.createElement('div');
+    el.className = 'admin-notice is-' + (type || 'info');
+    el.setAttribute('role', type === 'error' ? 'alert' : 'status');
     el.textContent = text;
-    el.className = 'wall-form-message';
-    if (type) el.classList.add('is-' + type);
-  }
-
-  function pad(n) {
-    return n < 10 ? '0' + n : '' + n;
+    region.appendChild(el);
+    setTimeout(function () { el.remove(); }, type === 'error' ? 6000 : 3000);
   }
 
   return {
     session: session,
     isAdminRole: isAdminRole,
     can: can,
-    gate: gate,
+    gate: requireAuth,
     api: api,
     requireAuth: requireAuth,
     logout: logout,
     redirectToLogin: redirectToLogin,
-    escapeHtml: escapeHtml,
-    setText: setText,
-    showMessage: showMessage,
-    pad: pad
+    toast: toast,
+    guardChanges: guardChanges,
+    escapeHtml: window.UEMUtils.escapeHtml,
+    setText: window.UEMUtils.setText,
+    showMessage: window.UEMUtils.showMessage,
+    pad: window.UEMUtils.pad
   };
 })();

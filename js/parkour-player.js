@@ -36,34 +36,37 @@
 
   function renderTrend(trend) {
     var wrap = document.getElementById('trendWrap');
-    if (!trend || trend.length === 0) {
-      wrap.innerHTML = '<div class="wall-empty">暂无趋势数据</div>';
-      return;
+    var width = wrap.clientWidth;
+    var height = 220;
+    var padding = 18;
+    var ranks = trend.map(function (t) { return t.rank_at_time; });
+    var maxRank = ranks.reduce(function (a, b) { return Math.max(a, b); }, 2);
+    var left = padding + String(maxRank).length * 10;
+    function rankY(rank) {
+      return padding + ((rank - 1) / (maxRank - 1)) * (height - padding * 2);
     }
 
-    var width = 720;
-    var height = 220;
-    var padding = 32;
-    var ranks = trend.map(function (t) { return t.rank_at_time; });
-    var maxRank = Math.max.apply(null, ranks);
-    maxRank = Math.max(maxRank, 2);
-
     var points = trend.map(function (t, i) {
-      var x = padding + (i / Math.max(1, trend.length - 1)) * (width - padding * 2);
-      var y = padding + ((t.rank_at_time - 1) / (maxRank - 1)) * (height - padding * 2);
-      return { x: x, y: y, t: t };
+      var x = left + (trend.length === 1 ? .5 : i / (trend.length - 1)) * (width - left - padding);
+      return { x: x, y: rankY(t.rank_at_time), t: t };
     });
 
     var path = points.map(function (p, i) {
       return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1);
     }).join(' ');
 
-    var svg = '<svg class="parkour-trend-svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="排名趋势">';
-    svg += '<line x1="' + padding + '" y1="' + padding + '" x2="' + padding + '" y2="' + (height - padding) + '" stroke="currentColor" opacity=".3"/>';
-    svg += '<line x1="' + padding + '" y1="' + (height - padding) + '" x2="' + (width - padding) + '" y2="' + (height - padding) + '" stroke="currentColor" opacity=".3"/>';
+    var svg = '<svg class="parkour-trend-svg" data-no-cjk viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="排名趋势，共 ' + trend.length + ' 次成绩">';
+    var steps = Math.min(maxRank - 1, 4);
+    for (var i = 0; i <= steps; i++) {
+      var rank = 1 + Math.round(i * (maxRank - 1) / steps);
+      var y = rankY(rank);
+      svg += '<text x="' + (left - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="13" fill="currentColor">' + rank + '</text>';
+      svg += '<line x1="' + left + '" y1="' + y + '" x2="' + (width - padding) + '" y2="' + y + '" stroke="currentColor" opacity=".2"/>';
+    }
     svg += '<path d="' + path + '" fill="none" stroke="var(--c-primary)" stroke-width="2"/>';
+    var radius = Math.max(1, Math.min(4, (width - left - padding) / (points.length * 2)));
     points.forEach(function (p) {
-      svg += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="var(--c-primary)">';
+      svg += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + radius + '" fill="var(--c-primary)">';
       svg += '<title>' + escapeHtml(p.t.map_name) + '，第 ' + p.t.rank_at_time + ' 名，' + formatMs(p.t.time_ms) + '</title>';
       svg += '</circle>';
     });
@@ -89,8 +92,7 @@
 
         document.getElementById('playerTitle').textContent = p.player_name;
         document.getElementById('playerCrumb').textContent = p.player_name;
-        document.getElementById('playerSub').textContent = '跑酷玩家数据';
-        document.getElementById('playerStatus').style.display = 'none';
+        var status = document.getElementById('playerStatus');
 
         var card = document.getElementById('playerCard');
         card.style.display = '';
@@ -121,36 +123,59 @@
           return '<div class="parkour-stat"><span class="label">' + escapeHtml(item[0]) + '</span><span class="value">' + escapeHtml(String(item[1])) + '</span></div>';
         }).join('');
 
+        var trend = json.trend || [];
+        var maps = json.maps || [];
+        if (!maps.length && !trend.length) {
+          status.textContent = '暂无成绩';
+          card.after(status);
+          return;
+        }
+        status.style.display = 'none';
+        document.getElementById('mapBlock').hidden = !maps.length;
         var mapBody = document.getElementById('mapBody');
         var mapHtml = '';
-        (json.maps || []).forEach(function (m) {
+        maps.forEach(function (m) {
           mapHtml += '<tr>';
           mapHtml += '<td>' + escapeHtml(m.display_name) + '</td>';
-          mapHtml += '<td>' + formatMs(m.best_time_ms) + '</td>';
-          mapHtml += '<td>' + m.best_deaths + '</td>';
+          mapHtml += '<td class="parkour-time">' + formatMs(m.best_time_ms) + '</td>';
+          mapHtml += '<td data-label="死亡">' + m.best_deaths + '</td>';
           mapHtml += '<td>第 ' + m.rank + ' 名</td>';
-          mapHtml += '<td>' + m.player_record_count + '</td>';
+          mapHtml += '<td data-label="次数">' + m.player_record_count + '</td>';
           mapHtml += '</tr>';
         });
-        mapBody.innerHTML = mapHtml || '<tr><td colspan="5">暂无数据</td></tr>';
+        mapBody.innerHTML = mapHtml;
 
-        renderTrend(json.trend || []);
+        if (!trend.length) return;
+        document.getElementById('trendBlock').hidden = false;
+        document.getElementById('historyBlock').hidden = false;
+        var wrap = document.getElementById('trendWrap');
+        var width = wrap.clientWidth;
+        renderTrend(trend);
+        if (window.ResizeObserver) {
+          new ResizeObserver(function () {
+            if (!wrap.clientWidth || wrap.clientWidth === width) return;
+            width = wrap.clientWidth;
+            renderTrend(trend);
+          }).observe(wrap);
+        }
 
         var trendBody = document.getElementById('trendBody');
         var trendHtml = '';
-        (json.trend || []).forEach(function (t) {
+        trend.slice().reverse().forEach(function (t) {
           trendHtml += '<tr>';
           trendHtml += '<td>' + escapeHtml(t.map_name) + '</td>';
-          trendHtml += '<td>' + formatMs(t.time_ms) + '</td>';
-          trendHtml += '<td>' + t.deaths + '</td>';
+          trendHtml += '<td class="parkour-time">' + formatMs(t.time_ms) + '</td>';
+          trendHtml += '<td data-label="死亡">' + t.deaths + '</td>';
           trendHtml += '<td>第 ' + t.rank_at_time + ' 名</td>';
           trendHtml += '<td>' + formatTs(t.achieved_at) + '</td>';
           trendHtml += '</tr>';
         });
-        trendBody.innerHTML = trendHtml || '<tr><td colspan="5">暂无数据</td></tr>';
+        trendBody.innerHTML = trendHtml;
       })
       .catch(function (e) {
-        document.getElementById('playerStatus').textContent = e.message || '加载失败';
+        var status = document.getElementById('playerStatus');
+        status.style.display = '';
+        status.textContent = e.message || '加载失败';
       });
   });
 })();

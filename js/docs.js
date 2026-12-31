@@ -37,37 +37,14 @@
     if (lightboxEl) return lightboxEl;
 
     // 与作品页共用 .lightbox 结构，缩放/拖拽由 js/lightbox.js 统一提供
-    lightboxEl = document.createElement('div');
+    lightboxEl = document.createElement('dialog');
     lightboxEl.className = 'lightbox';
-    lightboxEl.setAttribute('role', 'dialog');
-    lightboxEl.setAttribute('aria-modal', 'true');
     lightboxEl.setAttribute('aria-label', '图片预览');
-    lightboxEl.setAttribute('aria-hidden', 'true');
     lightboxEl.innerHTML =
       '<button type="button" class="lightbox-close" aria-label="关闭"></button>' +
-      '<div class="lightbox-body">' +
-      '<img class="lightbox-img" src="" alt="">' +
-      '</div>';
+      '<div class="lightbox-body"><img class="lightbox-img" alt=""></div>';
     document.body.appendChild(lightboxEl);
-
-    if (window.UEMLightbox) window.UEMLightbox.enhance(lightboxEl);
-
-    function close() {
-      lightboxEl.classList.remove('is-open');
-      lightboxEl.setAttribute('aria-hidden', 'true');
-      document.documentElement.style.overflow = '';
-    }
-
-    lightboxEl.querySelector('.lightbox-close').addEventListener('click', close);
-    lightboxEl.addEventListener('click', function (e) {
-      // 只在点击遮罩空白处时关闭：图片与缩放控件都在 .lightbox-stage 里，
-      // 拖拽平移也发生在那里，不能把拖拽误判成“点击背景”
-      if (e.target === lightboxEl) close();
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && lightboxEl.classList.contains('is-open')) close();
-    });
-
+    window.UEMLightbox.enhance(lightboxEl);
     return lightboxEl;
   }
 
@@ -78,6 +55,9 @@
       img.loading = 'lazy';
       img.addEventListener('error', function () {
         img.classList.add('is-broken');
+        img.removeAttribute('role');
+        img.removeAttribute('tabindex');
+        img.removeAttribute('aria-haspopup');
       });
 
       // 有 alt 时包成 <figure>，把 alt 作为图注显示
@@ -92,16 +72,25 @@
       }
 
       // 点击放大
-      if (!img.closest('a')) {
+      if (!img.closest('a') && window.UEMLightbox) {
         img.classList.add('is-zoomable');
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.setAttribute('aria-label', alt ? '放大图片 ' + alt : '放大图片');
+        img.setAttribute('aria-haspopup', 'dialog');
+        img.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            img.click();
+          }
+        });
         img.addEventListener('click', function () {
+          if (img.classList.contains('is-broken')) return;
           var lb = ensureLightbox();
           var lbImg = lb.querySelector('.lightbox-img');
           lbImg.src = img.currentSrc || img.src;
           lbImg.alt = alt || '';
-          lb.classList.add('is-open');
-          lb.setAttribute('aria-hidden', 'false');
-          document.documentElement.style.overflow = 'hidden';
+          lb.showModal();
         });
       }
     });
@@ -115,28 +104,20 @@
   }
 
   /* ---- 数据加载 ---- */
-  function fetchDocsList() {
-    return fetch('/api/docs.php?action=list')
-      .then(function (res) { return res.json(); })
-      .then(function (json) {
-        if (!json.success) throw new Error(json.error || 'Failed');
-        return json.data || [];
-      });
-  }
-
-  function fetchDocBySlug(slug) {
-    return fetch('/api/docs.php?action=detail&slug=' + encodeURIComponent(slug))
-      .then(function (res) { return res.json(); })
-      .then(function (json) {
-        if (!json || !json.success) return null;
+  function fetchDocs(action) {
+    return fetch('/api/docs.php?action=' + action).then(function (res) {
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error('加载文档失败');
+      return res.json().then(function (json) {
+        if (!json.success) throw new Error(json.error || '加载文档失败');
         return json.data;
-      })
-      .catch(function () { return null; });
+      });
+    });
   }
 
   /* ---- 按分类分组 ---- */
   function groupByCategory(docs) {
-    var groups = {};
+    var groups = Object.create(null);
     var order = [];
     docs.forEach(function (doc) {
       var cat = doc.category || '未分类';
@@ -164,7 +145,8 @@
         var isActive = doc.slug === currentSlug;
         html += '<div class="docs-sidebar-item' + (isActive ? ' is-active' : '') + '">';
         html += '<a href="/docs/' + encodeURIComponent(doc.slug) + '" class="docs-sidebar-link'
-          + (isActive ? ' is-active' : '') + '">' + escapeHtml(doc.title) + '</a>';
+          + (isActive ? ' is-active' : '') + '"' + (isActive ? ' aria-current="page"' : '')
+          + '>' + escapeHtml(doc.title) + '</a>';
         html += '</div>';
       });
       html += '</div>';
@@ -182,7 +164,7 @@
     for (var i = 0; i < docs.length; i++) {
       if (docs[i].slug === currentSlug) { idx = i; break; }
     }
-    if (idx === -1) return;
+    if (idx === -1 || docs.length < 2) return;
 
     var html = '<div class="docs-pager">';
     if (idx > 0) {
@@ -191,8 +173,6 @@
       html += '<span class="docs-pager-label">← 上一篇</span>';
       html += '<span class="docs-pager-title">' + escapeHtml(prev.title) + '</span>';
       html += '</a>';
-    } else {
-      html += '<div></div>';
     }
     if (idx < docs.length - 1) {
       var next = docs[idx + 1];
@@ -228,71 +208,49 @@
     var html = '';
     headings.forEach(function (h) {
       var level = h.tagName === 'H3' ? ' docs-toc-link-h3' : '';
-      html += '<a href="#' + h.id + '" class="docs-toc-link' + level + '" data-heading="' + h.id + '">' + escapeHtml(h.textContent) + '</a>';
+      html += '<a href="#' + encodeURIComponent(h.id) + '" class="docs-toc-link' + level + '">' + escapeHtml(h.textContent) + '</a>';
     });
     tocNav.innerHTML = html;
     outline.classList.remove('is-empty');
 
-    /* ---- 标题跳转 + 滚动校正 ----
-       图片懒加载会让标题在跳转后继续下移。跳转时记录目标标题；
-       之后每张图片 load / 定时器触发时都重新对位，直到
-       用户手动滚动（滚轮/触摸/方向键）或全部图片加载完毕。 */
-    var pendingHeading = null;
-
-    function scrollToHeading(h) {
-      // docs 页的滚动容器结构特殊（window.scrollTo 不生效），
-      // scrollIntoView 会自动滚动所有必要的祖先容器；
-      // 精确对位由 h2/h3 的 scroll-margin-top 保证
-      h.scrollIntoView({ block: 'start', behavior: 'instant' });
-    }
+    // 异步正文加载后处理直达链接，在图片加载和字体替换后保持定位。
+    // 用户开始自己滚动时立即停止校正。
+    var target = null;
     function correct() {
-      if (pendingHeading && pendingHeading.isConnected) scrollToHeading(pendingHeading);
-      else pendingHeading = null;
+      if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
-    function cancelCorrection() { pendingHeading = null; }
-
-    function jumpToHeading(id) {
-      var h = document.getElementById(id);
-      if (!h) return;
-      pendingHeading = h;
-      scrollToHeading(h);
-
-      // 未完成加载的图片：每张加载完成后重新对位
-      contentEl.querySelectorAll('img').forEach(function (img) {
-        if (img.complete) return;
-        var done = function () { correct(); if (pendingHeading === null) cleanup(); };
-        img.addEventListener('load', done, { once: true });
-        img.addEventListener('error', done, { once: true });
-      });
-
-      // 字体/文本渲染导致的位移：定时兜底校正
-      [200, 500, 1000, 1800].forEach(function (t) { setTimeout(correct, t); });
-
-      // 用户手动滚动即停止校正
-      var cancelEvents = ['wheel', 'touchmove'];
-      cancelEvents.forEach(function (ev) {
-        window.addEventListener(ev, function onCancel() {
-          cancelCorrection();
-          cancelEvents.forEach(function (ev2) { window.removeEventListener(ev2, onCancel); });
-        }, { passive: true, once: true });
-      });
+    function jump(hash) {
+      var id;
+      try { id = decodeURIComponent(hash.slice(1)); } catch (error) { return; }
+      var heading = document.getElementById(id);
+      if (!heading || !contentEl.contains(heading)) return;
+      target = heading;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      correct();
     }
+    function stopCorrection() { target = null; }
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (ev) {
+      window.addEventListener(ev, stopCorrection, { passive: true });
+    });
+    if (window.ResizeObserver) new ResizeObserver(correct).observe(contentEl);
 
-    tocNav.addEventListener('click', function (e) {
-      var link = e.target.closest ? e.target.closest('.docs-toc-link') : null;
-      if (!link) return;
+    function onAnchor(e) {
+      var link = e.target.closest('a[href^="#"]');
+      if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (tocNav.contains(link)) {
+        outline.classList.remove('is-open');
+        document.getElementById('docsOutlineToggle').setAttribute('aria-expanded', 'false');
+      }
+      if (!link.hash) return;
       e.preventDefault();
-      jumpToHeading(link.getAttribute('data-heading'));
-    });
-    // 正文内的锚点链接同样校正
-    contentEl.addEventListener('click', function (e) {
-      var link = e.target.closest ? e.target.closest('a[href^="#"]') : null;
-      if (!link) return;
-      var id = decodeURIComponent((link.getAttribute('href') || '').slice(1));
-      if (!id || !document.getElementById(id)) return;
-      e.preventDefault();
-      jumpToHeading(id);
-    });
+      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      jump(link.hash);
+    }
+    tocNav.addEventListener('click', onAnchor);
+    contentEl.addEventListener('click', onAnchor);
+    window.addEventListener('hashchange', function () { jump(location.hash); });
+    if (location.hash) jump(location.hash);
 
     // 滚动高亮当前小节
     var links = tocNav.querySelectorAll('.docs-toc-link');
@@ -302,8 +260,10 @@
       headings.forEach(function (h) {
         if (h.getBoundingClientRect().top <= 140) current = h;
       });
-      links.forEach(function (link) {
-        link.classList.toggle('is-active', !!current && link.getAttribute('href') === '#' + current.id);
+      links.forEach(function (link, index) {
+        var active = current === headings[index];
+        if (link.classList.toggle('is-active', active)) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
       });
     }
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -340,66 +300,65 @@
       var expanded = outline.classList.toggle('is-open');
       toggle.setAttribute('aria-expanded', expanded);
     });
-
-    // 点击目录项跳转后收起
-    outline.addEventListener('click', function (e) {
-      if (e.target.closest('.docs-toc-link')) {
-        outline.classList.remove('is-open');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
-    });
   }
 
-  /* ---- 初始化 ---- */
+  function showMessage(title, message) {
+    document.getElementById('docsCrumb').textContent = title;
+    document.getElementById('docsBody').innerHTML = '<div class="docs-empty" role="status">' +
+      '<h1 class="docs-empty-title">' + escapeHtml(title) + '</h1>' +
+      '<p class="docs-empty-hint">' + escapeHtml(message) + '</p></div>';
+  }
+
+  function renderDoc(doc, body) {
+    if (!doc) {
+      document.title = '文档不存在 — 指南与文档 — UEMCraft';
+      showMessage('文档不存在', '该文档不存在或尚未发布，请从文档目录重新选择。');
+      return;
+    }
+    document.title = doc.title + ' — 指南与文档 — UEMCraft';
+    document.getElementById('docsCrumb').textContent = doc.title;
+    if (typeof marked === 'undefined') throw new Error('Markdown 引擎加载失败');
+    marked.setOptions({ gfm: true, breaks: false, headerIds: true, mangle: false, sanitize: false });
+    body.innerHTML = marked.parse(doc.content || '');
+    if (!body.querySelector('h1')) {
+      var heading = document.createElement('h1');
+      heading.textContent = doc.title;
+      body.prepend(heading);
+    }
+    wrapTables(body);
+    enhanceImages(body);
+    tidyCodeBlocks(body);
+    enhanceCodeBlocks(body);
+    buildTOC(body);
+  }
+
   function init() {
     var body = document.getElementById('docsBody');
     if (!body) return;
-
     var currentSlug = window.__DOCS_SLUG__ || '';
     initSidebarToggle();
     initOutlineToggle();
+    if (!currentSlug) document.getElementById('docsSidebarToggle').click();
 
-    // 无论有没有 slug，左侧文档列表都要渲染
-    fetchDocsList().then(function (docs) {
+    // 列表和正文独立加载，任意一侧失败时仍可使用另一侧。
+    var list = fetchDocs('list').then(function (docs) {
+      if (!Array.isArray(docs)) throw new Error('文档列表异常');
       renderSidebar(docs, currentSlug);
-
-      // 未选择文档：保留 PHP 输出的占位提示
-      if (!currentSlug) return null;
-
-      return fetchDocBySlug(currentSlug).then(function (doc) {
-        if (!doc) {
-          document.title = '文档不存在 — 指南与文档 — UEMCraft';
-          var crumb = document.getElementById('docsCrumb');
-          if (crumb) crumb.textContent = '文档不存在';
-          body.innerHTML = '<p>该文档不存在或尚未发布，请在左侧重新选择。</p>';
-          return;
-        }
-
-        document.title = doc.title + ' — 指南与文档 — UEMCraft';
-        var crumbEl = document.getElementById('docsCrumb');
-        if (crumbEl) crumbEl.textContent = doc.title;
-
-        if (typeof marked === 'undefined') {
-          body.innerHTML = '<p>Markdown 引擎加载失败，请刷新重试。</p>';
-          return;
-        }
-
-        marked.setOptions({ gfm: true, breaks: false, headerIds: true, mangle: false, sanitize: false });
-        body.innerHTML = marked.parse(doc.content || '');
-        wrapTables(body);
-        enhanceImages(body);
-        tidyCodeBlocks(body);
-        enhanceCodeBlocks(body);
-
-        buildTOC(body);
-        renderFooterNav(docs, currentSlug);
-      });
+      if (!docs.length && !currentSlug) showMessage('暂无文档', '暂时没有可阅读的指南与文档。');
+      return docs;
     }).catch(function () {
-      var nav = document.getElementById('docsSidebarNav');
-      if (nav) nav.innerHTML = '<div class="docs-sidebar-empty">加载文档列表失败，请刷新重试。</div>';
-      if (currentSlug) {
-        body.innerHTML = '<p>加载文档失败，请刷新重试。</p>';
-      }
+      document.getElementById('docsSidebarNav').innerHTML =
+        '<div class="docs-sidebar-empty">加载文档列表失败，请刷新重试。</div>';
+      if (!currentSlug) showMessage('加载文档列表失败', '请检查网络连接并刷新重试。');
+      return [];
+    });
+    if (!currentSlug) return;
+
+    fetchDocs('detail&slug=' + encodeURIComponent(currentSlug)).then(function (doc) {
+      renderDoc(doc, body);
+      if (doc) list.then(function (docs) { renderFooterNav(docs, currentSlug); });
+    }).catch(function () {
+      showMessage('加载文档失败', '请刷新重试，或从文档目录选择其他文章。');
     });
   }
 

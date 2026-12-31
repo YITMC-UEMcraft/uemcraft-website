@@ -112,15 +112,16 @@ $iso_date = $article_date ? $article_date . 'T00:00:00+08:00' : '';
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/content-pages.css?v=f3054e8">
 </head>
 <body>
 
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 <a href="#main" class="skip-link">跳转到主内容</a>
 
 <!-- ====== Main ====== -->
@@ -128,22 +129,25 @@ $iso_date = $article_date ? $article_date . 'T00:00:00+08:00' : '';
 
 <?php if ($isDetail): ?>
 <!-- 文章详情页 -->
-<section class="page-hero">
+<section class="page-hero article-header">
   <div class="container">
-    <h1 id="articleTitle">文章标题</h1>
+    <h1 id="articleTitle">资讯动态</h1>
     <p class="hero-sub" id="articleSub">加载中…</p>
     <nav class="breadcrumb" aria-label="面包屑">
-      <a href="/index.html">首页</a> <span>/</span> <a href="/news/">资讯动态</a> <span>/</span> <span id="articleCrumb">文章标题</span>
+      <a href="/index.html">首页</a> <span>/</span> <a href="/news/">资讯动态</a> <span>/</span> <span id="articleCrumb" aria-current="page">加载中…</span>
     </nav>
   </div>
+  <figure id="articleCover" hidden>
+    <img alt="" fetchpriority="high">
+    <figcaption></figcaption>
+  </figure>
 </section>
 
 <section class="section">
-  <div class="container" style="max-width:800px;">
-    <figure class="article-hero reveal" id="articleCover" style="display:none;"></figure>
+  <div class="container article-container">
     <div class="article-meta reveal" id="articleMeta" style="display:none;"></div>
     <article class="article-body reveal" id="articleContent"></article>
-    <div class="reveal" style="margin-top:var(--space-3xl); padding-top:var(--space-xl); border-top:2px solid var(--c-border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:var(--space-md);">
+    <div class="article-return">
       <a href="/news/" class="btn btn-outline">← 返回资讯列表</a>
     </div>
   </div>
@@ -164,32 +168,36 @@ $iso_date = $article_date ? $article_date . 'T00:00:00+08:00' : '';
 <section class="section section-alt">
   <div class="container">
     <div class="section-head reveal">
-      <span class="section-label">INFOMATION</span>
+      <span class="section-label">INFORMATION</span>
       <h2>所有资讯</h2>
     </div>
-    <div class="reveal" id="newsList" style="max-width:760px;margin-inline:auto;display:flex;flex-direction:column;gap:var(--space-md);"></div>
+    <div id="newsList"></div>
   </div>
 </section>
 <?php endif; ?>
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
 
 <!-- Markdown 引擎：marked.js（自托管，零依赖，避免 CDN 阻塞） -->
-<script defer src="/js/marked.umd.js?v=9a87c27"></script>
+<?php if ($isDetail): ?>
+<script defer src="/js/marked.umd.js?v=f3054e8"></script>
+<?php endif; ?>
 
 <!-- 内容数据与渲染 -->
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/code-highlight.js?v=9a87c27"></script>
-<script defer src="/js/content.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<?php if ($isDetail): ?>
+<script defer src="/js/code-highlight.js?v=f3054e8"></script>
+<?php endif; ?>
+<script defer src="/js/content.js?v=f3054e8"></script>
 
 <!-- 全局交互脚本 -->
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
 
 <?php if ($isDetail): ?>
 <!-- 传递 slug 给前端 -->

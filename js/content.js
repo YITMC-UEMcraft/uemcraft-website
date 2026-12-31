@@ -34,16 +34,16 @@ function newsUrl(slug) {
 }
 
 /* ---- 异步数据加载（API） ---- */
-function fetchArticleIndex() {
-  return fetch('/api/news.php?action=list&limit=100')
-    .then(function (res) {
-      if (!res.ok) throw new Error('Failed to load news');
-      return res.json();
-    })
-    .then(function (json) {
-      if (!json.success) throw new Error(json.error || 'Failed');
-      return json.data || [];
-    });
+async function fetchList(url) {
+  var res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  var json = await res.json();
+  if (!json.success || !Array.isArray(json.data)) throw new Error('Invalid list');
+  return json;
+}
+
+function fetchArticleIndex(page, limit) {
+  return fetchList('/api/news.php?action=list&limit=' + limit + '&page=' + page);
 }
 
 function fetchArticleBySlug(slug) {
@@ -59,23 +59,9 @@ function fetchArticleBySlug(slug) {
     .catch(function () { return null; });
 }
 
-function fetchEvents(type) {
-  return fetch('/api/events.php?action=' + (type || 'upcoming'))
-    .then(function (res) {
-      if (!res.ok) throw new Error('Failed to load events');
-      return res.json();
-    })
-    .then(function (json) {
-      if (!json.success) throw new Error(json.error || 'Failed');
-      return json.data || [];
-    });
-}
-
-// 按日期降序排序（与旧行为一致）
-function sortArticles(articles) {
-  return articles.slice().sort(function (a, b) {
-    return String(b.date || '').localeCompare(String(a.date || ''));
-  });
+async function fetchEvents(type) {
+  var result = await fetchList('/api/events.php?action=' + type);
+  return result.data;
 }
 
 /* ---- 卡片渲染 ---- */
@@ -100,109 +86,166 @@ function renderNewsCard(item) {
   return a;
 }
 
-function renderNewsEmptyCard() {
-  var div = document.createElement('div');
-  div.className = 'news-card news-card-empty';
-  div.setAttribute('aria-hidden', 'true');
-  div.innerHTML = '<div class="news-date">-----</div><div class="news-title">敬请期待</div><div class="news-excerpt">更多动态即将发布</div>';
-  return div;
+function eventLink(item) {
+  var href = String(item.link || '').trim();
+  if (!href) return '';
+  try {
+    var url = new URL(href, location.href);
+    return /^https?:$/.test(url.protocol) ? url.href : '';
+  } catch (_) { return ''; }
+}
+
+function eventMeta(item) {
+  var st = EVENT_STATUS[item.status] || EVENT_STATUS.upcoming;
+  var date = item.date_label || item.dateLabel || item.date_start;
+  return (date ? '<span class="event-date-badge">' + escapeHtml(date) + '</span>' : '') +
+    '<span class="event-status ' + st.cls + '">' + st.label + '</span>';
+}
+
+// 先插入占位，未上传封面或图片失效时保留占位。
+function addCover(container, src) {
+  if (!src) return;
+  var image = document.createElement('img');
+  image.alt = '';
+  image.loading = 'lazy';
+  image.addEventListener('error', function () { image.remove(); });
+  image.src = src;
+  container.prepend(image);
 }
 
 function renderEventCard(item) {
-  // 无跳转链接时不渲染为链接元素，点击不做任何跳转
-  var hasLink = !!(item.link && String(item.link).trim());
-  var a = document.createElement(hasLink ? 'a' : 'div');
-  if (hasLink) a.href = item.link;
-  var st = EVENT_STATUS[item.status] || EVENT_STATUS.upcoming;
-  var featuredClass = item.is_featured ? ' is-featured' : '';
-  var featuredBadge = item.is_featured ? '<span class="featured-badge">精选</span>' : '';
-  a.innerHTML =
-    '<div class="event-card' + featuredClass + (hasLink ? '' : ' is-static') + '">' +
-      '<div class="event-card-img">' +
-        '<img src="' + escapeHtml(item.cover || '') + '" alt="">' +
-        '<div class="event-img-meta">' +
-          '<div class="event-date-badge">' + escapeHtml(item.date_label || item.dateLabel || '') + '</div>' +
-          '<div class="event-status ' + st.cls + '">' + st.label + '</div>' +
-        '</div>' +
+  var card = document.createElement('article');
+  var href = eventLink(item);
+  var title = escapeHtml(item.title);
+  var badge = item.is_featured ? '<span class="featured-badge">精选</span>' : '';
+  card.className = 'event-card' + (item.is_featured ? ' is-featured' : '') + (href ? '' : ' is-static');
+  card.innerHTML =
+    '<div class="event-card-img">' +
+      '<div class="event-img-placeholder" aria-hidden="true">EVENT</div>' +
+      '<div class="event-img-meta">' + eventMeta(item) + '</div>' +
+    '</div>' +
+    '<div class="event-card-body">' +
+      '<div class="news-title">' + badge +
+        (href ? '<a class="event-card-link" href="' + escapeHtml(href) + '">' + title + '</a>' : title) +
       '</div>' +
-      '<div class="event-card-body">' +
-        '<div class="news-title">' + featuredBadge + escapeHtml(item.title) + '</div>' +
-        '<div class="event-excerpt-wrap">' +
-          '<div class="news-excerpt event-excerpt">' + escapeHtml(item.excerpt || '') + '</div>' +
-          '<button type="button" class="event-expand-btn" hidden><span class="event-expand-label">展开 ▾</span></button>' +
-        '</div>' +
+      '<div class="event-excerpt-wrap">' +
+        '<div class="news-excerpt event-excerpt">' + escapeHtml(item.excerpt) + '</div>' +
+        '<button type="button" class="event-expand-btn" aria-expanded="false" hidden><span class="event-expand-label">展开 ▾</span></button>' +
       '</div>' +
     '</div>';
-  return a;
+  addCover(card.firstElementChild, item.cover);
+  return card;
 }
 
-/* 统一活动卡片高度：简介超长时显示「展开」按钮，展开为下拉浮层，
-   不改变其他卡片的高度与间距 */
-function initEventExpand(gridEl) {
-  if (!gridEl) return;
-
-  function collapse(card) {
-    card.classList.remove('is-expanded');
-    var label = card.querySelector('.event-expand-label');
-    if (label) label.textContent = '展开 ▾';
+function initEventExpand(grid) {
+  function measure(excerpt) {
+    var card = excerpt.closest('.event-card');
+    if (card.classList.contains('is-expanded')) return;
+    card.querySelector('.event-expand-btn').hidden = excerpt.scrollHeight <= excerpt.clientHeight + 1;
   }
 
-  // 测量溢出：需要展开的卡片才显示按钮
-  gridEl.querySelectorAll('.event-excerpt').forEach(function (ex) {
-    var btn = ex.parentNode.querySelector('.event-expand-btn');
-    if (btn && ex.scrollHeight > ex.clientHeight + 1) btn.hidden = false;
-  });
+  function expand(card, open) {
+    card.classList.toggle('is-expanded', open);
+    card.querySelector('.event-expand-btn').setAttribute('aria-expanded', String(open));
+    card.querySelector('.event-expand-label').textContent = open ? '收起 ▴' : '展开 ▾';
+    if (!open) measure(card.querySelector('.event-excerpt'));
+  }
 
-  gridEl.addEventListener('click', function (e) {
+  var excerpts = grid.querySelectorAll('.event-excerpt');
+  var observer = window.ResizeObserver && new ResizeObserver(function (entries) {
+    entries.forEach(function (entry) { measure(entry.target); });
+  });
+  excerpts.forEach(function (ex) {
+    measure(ex);
+    if (observer) observer.observe(ex);
+  });
+  if (document.fonts) document.fonts.ready.then(function () { excerpts.forEach(measure); });
+
+  grid.addEventListener('click', function (e) {
     var btn = e.target.closest('.event-expand-btn');
-    if (btn) {
-      // 按钮可能位于链接卡内，阻止冒泡跳转
-      e.preventDefault();
-      var card = btn.closest('.event-card');
-      var expanded = card.classList.toggle('is-expanded');
-      var label = card.querySelector('.event-expand-label');
-      if (label) label.textContent = expanded ? '收起 ▴' : '展开 ▾';
-      // 同一时间只展开一张
-      if (expanded) {
-        gridEl.querySelectorAll('.event-card.is-expanded').forEach(function (c) {
-          if (c !== card) collapse(c);
-        });
-      }
-      return;
-    }
-    // 点击卡片外/非展开区：收起
-    if (!e.target.closest('.event-card.is-expanded')) {
-      gridEl.querySelectorAll('.event-card.is-expanded').forEach(collapse);
-    }
+    var current = grid.querySelector('.event-card.is-expanded');
+    var card = btn && btn.closest('.event-card');
+    if (current && (btn || !current.contains(e.target))) expand(current, false);
+    if (card && card !== current) expand(card, true);
   });
 }
 
 function renderEventListItem(item, index) {
-  var div = document.createElement('div');
-  var isEven = index % 2 === 1;
-  div.className = 'event-list-item' + (isEven ? ' is-even' : '');
-  var st = EVENT_STATUS[item.status] || EVENT_STATUS.upcoming;
-  var cover = item.cover || '';
-  var hasLink = !!(item.link && String(item.link).trim());
-  div.innerHTML =
-    '<div class="event-list-img">' +
-      '<img src="' + escapeHtml(cover) + '" alt="">' +
-      '<div class="event-img-placeholder" aria-hidden="true">EVENT</div>' +
-    '</div>' +
+  var href = eventLink(item);
+  var card = document.createElement('article');
+  card.className = 'event-list-item' + (index % 2 ? ' is-even' : '');
+  card.innerHTML =
+    '<div class="event-list-img"><span class="event-img-placeholder" aria-hidden="true">EVENT</span></div>' +
     '<div class="event-list-body">' +
       '<h3 class="event-list-title">' + escapeHtml(item.title) + '</h3>' +
-      '<div class="event-list-meta">' +
-        '<span class="event-date-badge">' + escapeHtml(item.date_label || item.dateLabel || '') + '</span>' +
-        '<span class="event-status ' + st.cls + '">' + st.label + '</span>' +
-      '</div>' +
-      '<p class="event-list-excerpt">' + escapeHtml(item.excerpt || '') + '</p>' +
-      (hasLink
-        ? '<div class="event-list-actions">' +
-            '<a href="' + escapeHtml(item.link) + '" class="btn btn-outline btn-sm">查看详情 →</a>' +
-          '</div>'
-        : '') +
+      '<div class="event-list-meta">' + eventMeta(item) + '</div>' +
+      '<p class="event-list-excerpt">' + escapeHtml(item.excerpt) + '</p>' +
+      (href ? '<div class="event-list-actions"><a href="' + escapeHtml(href) +
+        '" class="btn btn-outline btn-sm">查看详情 →</a></div>' : '') +
     '</div>';
-  return div;
+  addCover(card.firstElementChild, item.cover);
+  return card;
+}
+
+function renderWork(item) {
+  var tile = document.createElement('a');
+  tile.className = 'gallery-tile';
+  tile.href = '/gallery/detail.html?id=' + encodeURIComponent(item.id);
+  tile.innerHTML = '<span class="tile-overlay"><span class="tile-title">' + escapeHtml(item.title) +
+    '</span><span class="tile-meta">' + escapeHtml(item.description) + '</span></span>';
+  addCover(tile, item.cover || item.image);
+  return tile;
+}
+
+function listMessage(grid, message) {
+  var el = document.createElement('p');
+  el.className = 'wall-empty';
+  el.setAttribute('role', 'status');
+  el.textContent = message;
+  grid.replaceChildren(el);
+}
+
+async function fillList(grid, load, render, emptyMessage) {
+  listMessage(grid, '加载中…');
+  try {
+    var items = await load();
+    if (!items.length) {
+      listMessage(grid, emptyMessage);
+      return;
+    }
+    grid.replaceChildren(...items.map(render));
+    if (render === renderEventCard) initEventExpand(grid);
+  } catch (_) {
+    listMessage(grid, '加载失败，请刷新后重试。');
+  }
+}
+
+function initNewsList(grid) {
+  var page = 1;
+  var more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'btn btn-outline news-more';
+  grid.after(more);
+  async function loadPage() {
+    more.disabled = true;
+    more.textContent = '加载中…';
+    try {
+      var result = await fetchArticleIndex(page, 12);
+      if (page === 1 && !result.data.length) listMessage(grid, '还没有发布资讯。');
+      var cards = result.data.map(renderNewsCard);
+      grid.append(...cards);
+      if (page > 1 && cards.length) cards[0].focus({ preventScroll: true });
+      if (page >= (result.pages || 1) || !cards.length) more.remove();
+      else more.textContent = '加载更多资讯';
+      page++;
+    } catch (_) {
+      more.textContent = '加载失败，点击重试';
+    } finally {
+      more.disabled = false;
+    }
+  }
+  more.addEventListener('click', loadPage);
+  loadPage();
 }
 
 /* ---- 代码高亮（委托给 code-highlight.js） ---- */
@@ -321,7 +364,7 @@ function renderArticleError(titleEl, subEl, crumbEl, coverEl, metaEl, contentEl,
   if (titleEl) titleEl.textContent = '文章不存在';
   if (subEl) subEl.textContent = msg || '你访问的文章可能已被移动或删除。';
   if (crumbEl) crumbEl.textContent = '文章不存在';
-  if (coverEl) coverEl.style.display = 'none';
+  if (coverEl) coverEl.hidden = true;
   if (metaEl) metaEl.style.display = 'none';
   if (contentEl) contentEl.innerHTML = '<p>' + escapeHtml(msg || '没有找到对应的文章。') + '，<a href="/news/">返回资讯列表</a>。</p>';
 }
@@ -345,14 +388,11 @@ function renderArticleData(item) {
   if (subEl) subEl.textContent = item.excerpt || '';
   if (crumbEl) crumbEl.textContent = item.title;
 
-  if (coverEl) {
-    if (item.cover) {
-      var cap = item.cover_caption ? '<figcaption>' + escapeHtml(item.cover_caption) + '</figcaption>' : '';
-      coverEl.innerHTML = '<img src="' + escapeHtml(item.cover) + '" alt="' + escapeHtml(item.title) + '" loading="eager">' + cap;
-      coverEl.style.display = '';
-    } else {
-      coverEl.style.display = 'none';
-    }
+  if (coverEl && item.cover) {
+    var image = coverEl.querySelector('img');
+    coverEl.querySelector('figcaption').textContent = item.cover_caption || '';
+    image.onload = function () { coverEl.hidden = false; };
+    image.src = item.cover;
   }
 
   if (metaEl) {
@@ -402,100 +442,49 @@ function initContent() {
     return;
   }
 
-  // 新闻列表页（异步，API 已按 is_pinned DESC, date DESC 排序）
   var newsList = document.getElementById('newsList');
-  if (newsList) {
-    fetchArticleIndex().then(function (articles) {
-      articles.forEach(function (item) {
-        newsList.appendChild(renderNewsCard(item));
-      });
-    }).catch(function () {
-      newsList.innerHTML = '<p style="color:var(--c-text-muted);">加载资讯列表失败，请刷新重试。</p>';
-    });
-  }
+  if (newsList) initNewsList(newsList);
 
-  // 首页最新动态：前 3 条（异步）
   var newsGrid = document.getElementById('newsGrid');
   if (newsGrid) {
-    fetchArticleIndex().then(function (articles) {
-      newsGrid.innerHTML = '';
-      sortArticles(articles).slice(0, 3).forEach(function (item) {
-        newsGrid.appendChild(renderNewsCard(item));
-      });
-      while (newsGrid.children.length < 3) {
-        newsGrid.appendChild(renderNewsEmptyCard());
-      }
-    }).catch(function () {
-      // 加载失败时保留占位卡片
-    });
+    fillList(newsGrid, async function () {
+      var result = await fetchArticleIndex(1, 3);
+      return result.data.slice(0, 3);
+    }, renderNewsCard, '还没有发布资讯。');
   }
 
-  // 首页精选作品：随机 3 件（异步，从 API）
   var galleryGrid = document.querySelector('.gallery-grid');
   if (galleryGrid) {
-    fetch('/api/works.php?action=list')
-      .then(function (res) { return res.json(); })
-      .then(function (json) {
-        if (!json.success || !json.data || json.data.length === 0) return;
-        var works = json.data;
-        // Fisher-Yates 洗牌取前 3
-        for (var i = works.length - 1; i > 0; i--) {
-          var j = Math.floor(Math.random() * (i + 1));
-          var tmp = works[i]; works[i] = works[j]; works[j] = tmp;
-        }
-        var pick = works.slice(0, 3);
-        galleryGrid.innerHTML = '';
-        pick.forEach(function (item) {
-          var tile = document.createElement('div');
-          tile.className = 'gallery-tile';
-          var cover = item.cover || item.image || '';
-          tile.innerHTML =
-            (cover ? '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(item.title) + '" loading="lazy">' : '') +
-            '<div class="tile-overlay">' +
-              '<span class="tile-title">' + escapeHtml(item.title) + '</span>' +
-              '<span class="tile-meta">' + escapeHtml(item.description || '') + '</span>' +
-            '</div>';
-          galleryGrid.appendChild(tile);
-        });
-      })
-      .catch(function () {});
+    fillList(galleryGrid, async function () {
+      var works = (await fetchList('/api/works.php?action=list')).data;
+      // 保留原首页随机展示 3 件作品的规则。
+      for (var i = works.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = works[i]; works[i] = works[j]; works[j] = tmp;
+      }
+      return works.slice(0, 3);
+    }, renderWork, '还没有发布作品。');
   }
 
-  // 首页近期活动预览：同时展示已结束的活动；
-  // 有置顶（精选）时置顶在前，否则完全按日期先后排序（最新在前），最多展示 6 条
   var eventsGrid = document.getElementById('eventsGrid');
   if (eventsGrid) {
-    Promise.all([fetchEvents('upcoming'), fetchEvents('past')]).then(function (results) {
-      var items = (results[0] || []).concat(results[1] || []);
-      var hasFeatured = items.some(function (item) { return item.is_featured; });
+    fillList(eventsGrid, async function () {
+      var results = await Promise.allSettled([fetchEvents('upcoming'), fetchEvents('past')]);
+      var items = (results[0].value || []).concat(results[1].value || []);
+      if (!items.length && results.some(function (r) { return r.status === 'rejected'; })) {
+        throw new Error('Failed to load events');
+      }
       items.sort(function (a, b) {
-        if (hasFeatured && a.is_featured !== b.is_featured) return b.is_featured - a.is_featured;
-        return (b.date_start || '').localeCompare(a.date_start || '');
+        return (b.is_featured - a.is_featured) || (b.date_start || '').localeCompare(a.date_start || '');
       });
-      items.slice(0, 6).forEach(function (item, idx) { eventsGrid.appendChild(renderEventListItem(item, idx)); });
-    }).catch(function () {});
+      return items.slice(0, 6);
+    }, renderEventListItem, '暂时没有活动。');
   }
 
-  // 活动页：近期活动 / 往期回顾（异步，从 API）
-  var eventUpcoming = document.getElementById('eventUpcoming');
-  if (eventUpcoming) {
-    fetchEvents('upcoming').then(function (items) {
-      if (!items.length) {
-        eventUpcoming.innerHTML = '<div class="wall-empty">最近没有可展示的活动...</div>';
-        return;
-      }
-      items.forEach(function (item) { eventUpcoming.appendChild(renderEventCard(item)); });
-      initEventExpand(eventUpcoming);
-    }).catch(function () {
-      eventUpcoming.innerHTML = '<div class="wall-empty">最近没有可展示的活动...</div>';
-    });
-  }
-  var eventPast = document.getElementById('eventPast');
-  if (eventPast) {
-    fetchEvents('past').then(function (items) {
-      items.forEach(function (item) { eventPast.appendChild(renderEventCard(item)); });
-    }).catch(function () {});
-  }
+  var upcoming = document.getElementById('eventUpcoming');
+  var past = document.getElementById('eventPast');
+  if (upcoming) fillList(upcoming, function () { return fetchEvents('upcoming'); }, renderEventCard, '近期暂无活动。');
+  if (past) fillList(past, function () { return fetchEvents('past'); }, renderEventCard, '暂无往期活动。');
 }
 
 document.addEventListener('DOMContentLoaded', initContent);

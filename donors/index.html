@@ -23,19 +23,20 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/club-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
 <!-- ====== Main ====== -->
-<main id="main">
+<main id="main" class="donors-page">
 
 <section class="page-hero">
   <div class="container">
@@ -51,22 +52,27 @@
   <div class="container">
     <div class="donor-stats reveal">
       <div class="stat-card">
-        <div class="stat-num"><span id="statTotal">0</span></div>
+        <div class="stat-num"><span id="statTotal">—</span></div>
         <div class="stat-label">累计捐赠人次</div>
       </div>
       <div class="stat-card">
-        <div class="stat-num"><span id="statMonths">0</span></div>
+        <div class="stat-num"><span id="statMonths">—</span></div>
         <div class="stat-label">覆盖月份</div>
       </div>
       <div class="stat-card">
-        <div class="stat-num"><span id="statThisMonth">0</span></div>
+        <div class="stat-num"><span id="statThisMonth">—</span></div>
         <div class="stat-label">本月捐赠人次</div>
       </div>
     </div>
 
-    <div id="donorList" class="donor-list">
-      <div class="wall-loading">正在加载捐赠名单…</div>
+    <div class="donor-toolbar">
+      <h2>捐赠名单</h2>
+      <select id="donorYear" class="form-select" aria-label="按年份筛选名单" hidden>
+        <option value="">全部年份</option>
+      </select>
     </div>
+    <div id="donorStatus" class="wall-loading" role="status">正在加载捐赠名单…</div>
+    <div id="donorList" class="donor-list"></div>
   </div>
 </section>
 
@@ -85,13 +91,13 @@
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
-<script defer src="/js/donors.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
+<script defer src="/js/donors.js?v=f3054e8"></script>
 </body>
 </html>

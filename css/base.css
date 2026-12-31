@@ -144,7 +144,7 @@ html {
 
 /* ---- Utility: section spacing ---- */
 .section {
-  padding-block:var(--space-3xl);
+  padding-block:clamp(2rem,4vw,3.5rem);
 }
 .section-sm {
   padding-block:var(--space-2xl);

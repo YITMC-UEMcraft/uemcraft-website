@@ -7,7 +7,7 @@
  *   GET  ?action=detail&slug=xxx                      （仅 status=published）
  *
  * 管理接口（需管理员会话，权限节点：news）：
- *   GET  ?action=admin_list&page=1&limit=20&status=all|published|draft
+ *   GET  ?action=admin_list&summary=1&page=1&limit=20&status=all|published|draft&q=关键词
  *   POST ?action=create    （JSON {title, slug, excerpt, content, cover?, cover_caption?, author?, tags?, date, status?}）
  *   POST ?action=update    （JSON {id, ...任意字段}）
  *   POST ?action=delete    （JSON {id}）
@@ -121,12 +121,17 @@ try {
             $where = 'WHERE status = :status';
             $params[':status'] = $status;
         }
+        adminListSearch($_GET['q'] ?? '', ['title', 'slug', 'author', 'tags', 'excerpt'], $where, $params);
 
         $totalStmt = $db->prepare("SELECT COUNT(*) FROM news $where");
         $totalStmt->execute($params);
         $total = (int) $totalStmt->fetchColumn();
 
-        $stmt = $db->prepare("SELECT id, title, slug, excerpt, content, cover, cover_caption, author, tags, date, status, is_pinned, view_count, created_at, updated_at FROM news $where ORDER BY is_pinned DESC, date DESC LIMIT :limit OFFSET :offset");
+        // 后台列表仅请求摘要。未指定 summary 的调用方继续收到完整记录。
+        $columns = ($_GET['summary'] ?? '') === '1'
+            ? 'id, title, slug, excerpt, cover, author, tags, date, status, is_pinned, view_count, created_at, updated_at'
+            : 'id, title, slug, excerpt, content, cover, cover_caption, author, tags, date, status, is_pinned, view_count, created_at, updated_at';
+        $stmt = $db->prepare("SELECT $columns FROM news $where ORDER BY is_pinned DESC, date DESC, id DESC LIMIT :limit OFFSET :offset");
         foreach ($params as $k => $v) {
             $stmt->bindValue($k, $v);
         }

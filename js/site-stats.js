@@ -41,7 +41,7 @@
     var html = '';
     list.forEach(function (stat) {
       html += '<div class="hero-stat">'
-        + '<div class="hs-num">' + renderValue(stat.value) + '</div>'
+        + '<div class="hs-num">' + renderValue(String(stat.value)) + '</div>'
         + '<div class="hs-lbl">' + escapeHtml(stat.label) + '</div>'
         + '</div>';
     });
@@ -69,7 +69,7 @@
       requestAnimationFrame(tick);
     }
 
-    if (!('IntersectionObserver' in window)) {
+    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       counters.forEach(function (el) { el.textContent = el.getAttribute('data-target'); });
       return;
     }

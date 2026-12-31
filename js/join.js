@@ -1,21 +1,16 @@
-/* ============================================================
-   join.js — FAQ accordion
-   ============================================================ */
-
-document.addEventListener('DOMContentLoaded', () => {
-
-  /* ---- FAQ accordion ---- */
-  document.querySelectorAll('.faq-q').forEach(q => {
-    q.addEventListener('click', () => {
-      const item = q.closest('.faq-item');
-      const wasOpen = item.classList.contains('is-open');
-
-      // Close all
-      document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('is-open'));
-
-      // Open if was closed
-      if (!wasOpen) item.classList.add('is-open');
-    });
+/* 加入我们页。常见问题由原生 details 折叠。 */
+(function () {
+  const button = document.getElementById('copyGroup');
+  const number = document.getElementById('groupNumber').textContent.trim();
+  let reset;
+  button.addEventListener('click', async () => {
+    try {
+      await window.UEMUtils.copyText(number);
+      button.textContent = '已复制';
+      clearTimeout(reset);
+      reset = setTimeout(() => { button.textContent = '复制群号'; }, 2000);
+    } catch (error) {
+      prompt('请手动复制 QQ 群号', number);
+    }
   });
-
-});
+})();

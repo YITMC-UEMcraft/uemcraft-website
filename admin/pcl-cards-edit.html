@@ -6,32 +6,19 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
   <title>设计卡片 — PCL 主页 — UEMCraft</title>
-  <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <script src="/js/admin-theme.js?v=f3054e8"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="css/shell.css?v=f3054e8">
+  <link rel="stylesheet" href="css/admin.css?v=f3054e8">
 </head>
-<body>
-<script src="/js/components-admin.js?v=9a87c27"></script>
+<body class="admin-app admin-gated">
+<noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
+<script src="/js/components-admin.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -39,7 +26,7 @@
 
 <div class="admin-page-header">
   <h1 id="pageTitle">设计卡片</h1>
-  <p class="hero-sub">模板卡按每台服务器展开（可合并为一张卡），独立卡只渲染一次；任意文本字段支持 {%key%} 替换</p>
+  <p class="hero-sub">模板卡按服务器分别展示，可合并为一张。独立卡只展示一次。用 {%key%} 插入变量。</p>
   <nav class="breadcrumb" aria-label="面包屑">
     <a href="/index.html">首页</a> <span>/</span> <a href="index.html">管理后台</a> <span>/</span> <a href="pcl-cards.html">PCL 主页</a> <span>/</span> <span id="crumbLeaf">设计卡片</span>
   </nav>
@@ -47,7 +34,8 @@
 
 <section class="section">
   <div class="container">
-    <form id="cardForm" class="admin-edit-form" autocomplete="off">
+    <div class="wall-loading" id="cardLoad" role="status">正在加载设计器…</div>
+    <form hidden id="cardForm" class="admin-edit-form" autocomplete="off">
 
       <!-- ====== 基本信息 ====== -->
       <fieldset class="form-fieldset">
@@ -104,7 +92,7 @@
               <option value="0">关闭（每台服务器一张卡）</option>
               <option value="1">开启（全部服务器拼进一张卡）</option>
             </select>
-            <small class="form-help">合并时模板行按每台服务器重复渲染进同一张卡，按钮只渲染一次且不能用服务器键；仅模板卡有效</small>
+            <small class="form-help">合并后每台服务器重复展示内容行。标题与按钮共用，只能插入全局或自定义变量。</small>
           </div>
         </div>
       </fieldset>
@@ -129,7 +117,7 @@
               <option value="center">居中</option>
               <option value="right">右</option>
             </select>
-            <small class="form-help">仅左组按钮时生效；有按钮选「右对齐」时自动左右分置，右组适合少量按钮</small>
+            <small class="form-help">所有按钮都在左组时生效。设置右组后，两组按钮分列左右。</small>
           </div>
         </div>
         <div id="buttonsWrap"></div>
@@ -138,18 +126,19 @@
         </div>
       </fieldset>
 
-      <div id="formMessage" class="wall-form-message" style="display:none;"></div>
-
       <div class="form-actions">
+        <div id="formMessage" class="wall-form-message" role="status">Ctrl / ⌘ + S 保存</div>
         <button type="submit" class="btn btn-primary">保存卡片</button>
         <a href="pcl-cards.html" class="btn btn-ghost">返回列表</a>
       </div>
     </form>
 
     <!-- ====== XAML 预览 ====== -->
-    <fieldset class="form-fieldset">
-      <legend>XAML 预览（示例值模拟替换结果；合并模式用两个示例服务器演示）</legend>
-      <pre id="xamlPreview" class="xaml-preview"></pre>
+    <fieldset id="previewPanel" class="form-fieldset" hidden>
+      <legend>XAML 预览</legend>
+      <p class="form-help">使用示例值预览，合并模式展示两台服务器。</p>
+      <button class="btn btn-ghost btn-sm" id="copyPreview" type="button">复制 XAML</button>
+      <pre id="xamlPreview" class="xaml-preview" tabindex="0"></pre>
     </fieldset>
 
     <!-- 字号快捷档（文本行 datalist） -->
@@ -165,13 +154,8 @@
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/admin-pcl.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/admin-auth.js?v=f3054e8"></script>
+<script defer src="/js/admin-pcl.js?v=f3054e8"></script>
 </body>
 </html>

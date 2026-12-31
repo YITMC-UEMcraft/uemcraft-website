@@ -7,7 +7,7 @@
  *   GET  ?action=featured                （置顶服务器）
  *
  * 管理接口（需管理员会话，权限节点：servers）：
- *   GET  ?action=admin_list&page=1&limit=20
+ *   GET  ?action=admin_list&page=1&limit=20&q=关键词
  *   GET  ?action=admin_detail&id=xxx
  *   POST ?action=create
  *   POST ?action=update
@@ -107,11 +107,15 @@ try {
         $page  = max(1, intval($_GET['page'] ?? 1));
         $limit = min(100, max(1, intval($_GET['limit'] ?? 20)));
 
+        $where  = '';
+        $params = [];
+        adminListSearch($_GET['q'] ?? '', ['name', 'address', 'note'], $where, $params);
+
         $result = paginate(
             $db,
-            "SELECT COUNT(*) FROM servers",
-            "SELECT * FROM servers ORDER BY sort_order ASC, id ASC",
-            [],
+            "SELECT COUNT(*) FROM servers $where",
+            "SELECT * FROM servers $where ORDER BY sort_order ASC, id ASC",
+            $params,
             $page,
             $limit
         );

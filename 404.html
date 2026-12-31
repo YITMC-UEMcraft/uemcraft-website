@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
   <title>404 页面未找到 — UEMCraft</title>
   <link rel="icon" href="/favicon.ico" type="images/x-icon">
@@ -22,76 +23,37 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/club-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
-<main id="main">
+<main id="main" class="error-page">
   <div class="page-404" id="d404">
     <div class="code-404">404</div>
-    <h2>这个区块不存在</h2>
+    <h1>这个区块不存在</h1>
     <p class="text-muted text-lg" id="d404-msg">你好像挖到了一个空区块……<br>也许这个页面被苦力怕炸掉了，或者从未被放置过。</p>
-    <div style="margin-top:var(--space-xl);display:flex;gap:var(--space-md);flex-wrap:wrap;justify-content:center;">
+    <div class="error-actions">
       <a href="/index.html" class="btn btn-primary btn-lg">返回首页</a>
       <a href="/gallery/" class="btn btn-outline btn-lg">浏览作品</a>
     </div>
   </div>
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
-<script>
-(function(){
-  // Random subtitle
-  var msgs = [
-    '边境之地……<br>很久以前，岩石之令曾到访过此地。',
-    '嘶嘶嘶……嘭！<br>苦力怕刚刚经过这里，什么都没留下。',
-    '这里只有虚空。<br>下方是基岩，上方是星星，中间什么都没有。',
-    '区块加载失败<br>你的种子码没问题吗？',
-    '末影人搬走了这个页面。<br>它大概被放到了某个遥远的地方。',
-    '这个坐标的方块不存在。<br>试试 /tp @p 回到安全区域？',
-    '你掉进了未加载的区块。<br>服务器还在生成地形，请稍后再来。',
-    '这石头脆脆的？<br>……原来是被蠹虫蚀掉了。',
-  ];
-  var el = document.getElementById('d404-msg');
-  if (el) el.innerHTML = msgs[Math.floor(Math.random() * msgs.length)];
-
-  // Random floating pixel blocks
-  var container = document.getElementById('d404');
-  if (!container) return;
-  var colors = ['#5D8A3C','#966A3B','#7F7F7F','#F5A623','#4AEDD9','#C0392B','#214D87','#8E44AD','#27AE60'];
-  var count = 8 + Math.floor(Math.random() * 8);
-  var frag = document.createDocumentFragment();
-  for (var i = 0; i < count; i++) {
-    var block = document.createElement('div');
-    block.className = 'd404-block';
-    var size = 6 + Math.floor(Math.random() * 18);
-    var top = Math.random() * 100;
-    var left = Math.random() * 100;
-    var delay = Math.random() * 3;
-    var dur = 3 + Math.random() * 5;
-    block.style.cssText =
-      'width:' + size + 'px;height:' + size + 'px;' +
-      'background:' + colors[Math.floor(Math.random() * colors.length)] + ';' +
-      'top:' + top + '%;left:' + left + '%;' +
-      'animation-delay:' + delay + 's;' +
-      'animation-duration:' + dur + 's;';
-    frag.appendChild(block);
-  }
-  container.appendChild(frag);
-})();
-</script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
+<script defer src="/js/error-page.js?v=f3054e8"></script>
 </body>
 </html>

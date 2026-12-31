@@ -100,7 +100,7 @@
       if (el) {
         // 仅显示皮肤站头像（透明 PNG），不渲染用户名
         el.className = 'header-auth-avatar';
-        el.innerHTML = data.avatar ? '<img src="' + attr(data.avatar) + '" alt="">' : '';
+        el.innerHTML = data.avatar ? '<img src="' + attr(data.avatar) + '" alt="">' : '我的';
         el.setAttribute('href', '/account/');
         el.setAttribute('title', '我的档案');
         el.setAttribute('aria-label', '我的档案');
@@ -130,12 +130,15 @@
         }
         var triggerActive = active || anyChild;
         navLinks += '<div class="nav-dropdown">';
-        if (item.noLink) {
-          navLinks += '<button type="button" class="nav-drop-trigger' + (triggerActive ? ' is-active' : '') + '">' + item.label + '</button>';
-        } else {
-          navLinks += '<a href="' + item.path + '" class="nav-drop-trigger' + (triggerActive ? ' is-active' : '') + '">' + item.label + '</a>';
+        var activeClass = triggerActive ? ' is-active' : '';
+        var menuId = 'navMenu' + i;
+        if (!item.noLink) {
+          navLinks += '<a href="' + item.path + '" class="nav-drop-link' + activeClass + '">' + item.label + '</a>';
         }
-        navLinks += '<div class="nav-drop-menu">';
+        navLinks += '<button type="button" aria-expanded="false" aria-controls="' + menuId + '"' +
+          (item.noLink ? '' : ' aria-label="' + item.label + '子菜单"') +
+          ' class="nav-drop-trigger' + activeClass + '">' + (item.noLink ? item.label : '') + '</button>';
+        navLinks += '<div class="nav-drop-menu" id="' + menuId + '" inert>';
         for (var j = 0; j < item.children.length; j++) {
           var ch = item.children[j];
           var chAct = childActive(ch) ? ' is-active' : '';
@@ -156,12 +159,6 @@
     for (var i = 0; i < NAV_ITEMS.length; i++) {
       var item = NAV_ITEMS[i];
       var active = isActive(item);
-      // 下拉父项：自身命中或任一子项命中时高亮（与桌面触发器同逻辑）
-      if (item.isDropdown) {
-        for (var j = 0; j < item.children.length; j++) {
-          if (childActive(item.children[j])) active = true;
-        }
-      }
       // 分组分割线（留言墙等独立分区之前）
       if (item.divider) mobileLinks += '<div class="mobile-sep" aria-hidden="true"></div>';
       if (item.noLink) {
@@ -171,6 +168,7 @@
         mobileLinks += '<a href="' + item.path + '"' + (active ? ' class="is-active"' : '') + '>' + item.label + '</a>';
       }
       if (item.children) {
+        mobileLinks += '<div class="mobile-subgroup">';
         for (var j = 0; j < item.children.length; j++) {
           var ch = item.children[j];
           var chAct = childActive(ch) ? ' is-active' : '';
@@ -180,6 +178,7 @@
             mobileLinks += '<a href="' + ch.path + '" class="mobile-sub' + chAct + '">' + ch.label + '</a>';
           }
         }
+        mobileLinks += '</div>';
       }
     }
 
@@ -207,25 +206,25 @@
     html += '<div class="header-actions">';
     html += '<a href="' + loginHref().replace(/&/g, '&amp;') + '" class="btn btn-primary" id="headerAuth">登录</a>';
     html += '<div class="settings-wrapper">';
-    html += '<button class="settings-toggle" aria-label="设置" title="设置">';
+    html += '<button class="settings-toggle" aria-controls="settingsPanel" aria-expanded="false" aria-label="设置" title="设置">';
     html += '<img src="/assets/svg/setting.svg" alt="" width="20" height="20" class="settings-icon">';
     html += '</button>';
-    html += '<div class="settings-panel" aria-hidden="true">';
+    html += '<div class="settings-panel" id="settingsPanel" aria-hidden="true">';
     html += '<div class="settings-group"><span class="settings-label">外观</span>';
     html += '<div class="theme-options">';
     html += '<button class="theme-option" data-theme-target="light" title="亮色模式"><img src="/assets/svg/sun.svg" alt="" width="18" height="18"></button>';
     html += '<button class="theme-option" data-theme-target="dark" title="深色模式"><img src="/assets/svg/moon.svg" alt="" width="18" height="18"></button>';
-        html += '<button class="theme-option" data-theme-target="mc" title="MC 主题"><img src="/assets/svg/mc_theme.svg" alt="" width="18" height="18"></button>';
+    html += '<button class="theme-option" data-theme-target="mc" title="MC 主题"><img src="/assets/svg/mc_theme.svg" alt="" width="18" height="18"></button>';
     html += '</div></div>';
     html += '<div class="settings-group"><span class="settings-label">背景纹理</span>';
     html += '<div class="texture-grid">' + textureBtns + '</div>';
     html += '</div></div></div>';
-    html += '<button class="hamburger" aria-label="菜单" aria-expanded="false"><span></span><span></span><span></span></button>';
-    html += '</div></header>';
+    html += '<button class="hamburger" aria-controls="mobileNav" aria-label="菜单" aria-expanded="false"><span></span><span></span><span></span></button>';
+    html += '</div></div></header>';
 
     // Mobile nav + backdrop
     html += '<div class="mobile-nav-backdrop" aria-hidden="true"></div>';
-    html += '<nav class="mobile-nav" aria-label="移动端导航">' + mobileLinks + '</nav>';
+    html += '<nav class="mobile-nav" id="mobileNav" aria-label="移动端导航">' + mobileLinks + '</nav>';
 
     document.write(html);
     hydrateAuth();

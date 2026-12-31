@@ -23,14 +23,15 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/club-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -51,19 +52,22 @@
 <!-- Intro + Purpose -->
 <section class="section about-intro section-alt">
   <div class="container">
-    <div class="section-head reveal">
-      <span class="section-label">ABOUT US</span>
-      <h2>关于同好会</h2>
-      <p class="text-muted">UEMCraft - University of Emergency Management Minecraft Club</p>
-    </div>
+    <nav class="about-links" aria-label="关于我们页内导航">
+      <a href="#history">发展历程</a>
+      <a href="#structure">组织架构</a>
+      <a href="#departments">部门职责</a>
+      <a href="#leaders">现任班子</a>
+      <a href="#members">全体成员</a>
+    </nav>
 
     <div class="about-body reveal">
       <div class="about-visual">
-        <img src="/assets/img/logo-512.webp" alt="UEMCraft Logo">
+        <img src="/assets/img/logo-512.webp" alt="UEMCraft 会徽" width="512" height="512">
       </div>
       <div class="about-content">
+        <h2 class="sr-only">关于同好会</h2>
         <p class="about-lead">
-          应急管理大学 Minecraft 同好会（简称 "<strong>应大 MC 同好会</strong>" ）成立于 2023 年，
+          应急管理大学 Minecraft 同好会（简称「<strong>应大 MC 同好会</strong>」）成立于 2023 年，
           是由热爱 Minecraft 的在校学生自发组织的学生社群。
         </p>
         <p class="about-desc">
@@ -88,17 +92,17 @@
     <div class="about-pillars reveal">
       <div class="about-pillar">
         <span class="about-pillar-mark" style="background:var(--c-primary);"></span>
-        <h4>校园数字复原</h4>
+        <h3>校园数字复原</h3>
         <p>用方块 1:1 重建校园建筑，在虚拟世界中还原应急管理大学的一砖一瓦。</p>
       </div>
       <div class="about-pillar">
         <span class="about-pillar-mark" style="background:var(--c-accent-1);"></span>
-        <h4>跨校交流合作</h4>
+        <h3>跨校交流合作</h3>
         <p>作为 MUA 成员组织，与全国高校 Minecraft 社群保持密切联系与协作。</p>
       </div>
       <div class="about-pillar">
         <span class="about-pillar-mark" style="background:var(--c-accent-4);"></span>
-        <h4>多元创作空间</h4>
+        <h3>多元创作空间</h3>
         <p>无论你是建筑大师、红石极客还是新手玩家，都能在这里找到属于自己的舞台。</p>
       </div>
     </div>
@@ -106,13 +110,13 @@
 </section>
 
 <!-- Timeline -->
-<section class="section">
+<section class="section" id="history">
   <div class="container">
     <div class="section-head reveal">
       <span class="section-label">HISTORY</span>
       <h2>发展历程</h2>
     </div>
-    <div class="timeline reveal" id="timelineList" style="max-width:600px;margin-inline:auto;">
+    <div class="timeline" id="timelineList">
       <div class="timeline-item">
         <div class="timeline-date">2023-10-09</div>
         <div class="timeline-title">社群正式建立</div>
@@ -133,7 +137,7 @@
 </section>
 
 <!-- Organization Structure -->
-<section class="section section-alt">
+<section class="section section-alt" id="structure">
   <div class="container">
     <div class="section-head reveal">
       <span class="section-label">STRUCTURE</span>
@@ -147,12 +151,12 @@
         <div class="org-item">
           <div class="org-role">会长</div>
           <div class="org-name">（1 名）</div>
-          <div class="org-subtitle">统筹全面工作</div>
+          <div class="org-subtitle">统筹<span>全面工作</span></div>
         </div>
         <div class="org-item">
           <div class="org-role">副会长</div>
           <div class="org-name">（1–2 名）</div>
-          <div class="org-subtitle">分管部门事务</div>
+          <div class="org-subtitle">分管<span>部门事务</span></div>
         </div>
         <div class="org-item">
           <div class="org-role">秘书长</div>
@@ -164,18 +168,18 @@
       <div class="org-root" style="background:var(--c-surface);color:var(--c-heading);border-color:var(--c-border);">理事会</div>
       <div class="org-connector"></div>
       <div class="org-branch">
-        <div class="org-item" style="border-top:4px solid var(--c-primary);">
+        <a class="org-item" href="#tech" style="border-top:4px solid var(--c-primary);">
           <div class="org-role">技术部</div>
-          <div class="org-name">服务器、插件、红石</div>
-        </div>
-        <div class="org-item" style="border-top:4px solid var(--c-accent-1);">
+          <div class="org-name"><span>服务器、</span><span>插件、</span>红石</div>
+        </a>
+        <a class="org-item" href="#create" style="border-top:4px solid var(--c-accent-1);">
           <div class="org-role">创作部</div>
-          <div class="org-name">建筑、复原、存档</div>
-        </div>
-        <div class="org-item" style="border-top:4px solid var(--c-accent-4);">
+          <div class="org-name"><span>建筑、</span><span>复原、</span>存档</div>
+        </a>
+        <a class="org-item" href="#media" style="border-top:4px solid var(--c-accent-4);">
           <div class="org-role">宣传部</div>
-          <div class="org-name">推广、新媒体、联络</div>
-        </div>
+          <div class="org-name"><span>推广、</span><span>新媒体、</span>联络</div>
+        </a>
       </div>
     </div>
   </div>
@@ -218,7 +222,7 @@
 </section>
 
 <!-- Members -->
-<section class="section section-alt">
+<section class="section section-alt" id="leaders">
   <div class="container">
     <div class="section-head reveal">
       <span class="section-label">LEADERS</span>
@@ -254,20 +258,25 @@
 </section>
 
 <!-- All Members -->
-<section class="section">
+<section class="section" id="members">
   <div class="container">
     <div class="section-head reveal">
       <span class="section-label">MEMBERS</span>
       <h2>全体成员</h2>
-      <div id="membersCount" class="members-count"></div>
+      <div id="membersCount" class="members-count" role="status"></div>
     </div>
     <p class="members-intro reveal">来自 YIT &amp; UEM 联合皮肤站的注册用户。开启「公开主页」后，你的头像会出现在这里，点击可访问个人主页。</p>
-    <div class="members-toolbar reveal">
+    <div class="members-toolbar" id="membersToolbar" hidden>
       <input id="membersSearch" class="form-input members-search" type="search" placeholder="搜索昵称 / 角色名 / 标签…" aria-label="搜索成员">
-      <div id="membersTagFilter" class="members-tagfilter" aria-label="按标签筛选"></div>
+      <div id="membersTagFilter" class="members-tagfilter" role="group" aria-label="按标签筛选"></div>
     </div>
-    <div id="membersWall" class="members-wall reveal"></div>
-    <div id="membersStatus" class="wall-empty" style="display:none;">还没有公开主页的注册成员</div>
+    <div id="membersWall" class="members-wall"></div>
+    <nav class="wall-pagination" id="membersPager" aria-label="成员分页" hidden>
+      <button class="btn btn-ghost" id="membersPrev">上一页</button>
+      <span class="wall-page-info" id="membersPage" role="status"></span>
+      <button class="btn btn-ghost" id="membersNext">下一页</button>
+    </nav>
+    <div id="membersStatus" class="wall-empty" role="status">正在加载成员…</div>
     <div class="text-center" style="margin-top:var(--space-xl);">
       <a href="https://skin.uemcraft.cn/auth/register" target="_blank" rel="noopener" class="btn btn-outline">注册皮肤站账号，加入我们 →</a>
     </div>
@@ -276,15 +285,15 @@
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
-<script defer src="/js/members.js?v=9a87c27"></script>
-<script defer src="/js/timeline.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
+<script defer src="/js/members.js?v=f3054e8"></script>
+<script defer src="/js/timeline.js?v=f3054e8"></script>
 
 </body>
 </html>

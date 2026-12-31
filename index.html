@@ -24,14 +24,14 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <!-- Page Loader -->
 <div class="page-loader" id="pageLoader" aria-hidden="true">
@@ -49,7 +49,7 @@
 <a href="#main" class="skip-link">跳转到主内容</a>
 
 <!-- ====== Main ====== -->
-<main id="main">
+<main id="main" class="home">
 
 <!-- Hero -->
 <section class="hero-index">
@@ -75,25 +75,25 @@
           <a href="gallery/" class="btn btn-outline btn-lg">查看作品</a>
         </div>
         <!-- 服务器信息 -->
-        <div class="hero-visual" id="heroServerInfo" title="点击查看详情">
+        <a class="hero-visual" id="heroServerInfo" href="#serverSection" title="查看服务器状态">
           <div class="hero-server-info">
             <div class="hero-server-name" id="heroServerName">服务器</div>
             <div class="hero-server-status">
               <span class="server-indicator" id="heroIndicator"></span>
               <span id="heroStatus">加载中…</span>
             </div>
-            <div class="hero-server-stats">
+            <div class="hero-server-stats" hidden>
               <span class="hero-server-stat"><span id="heroPlayers">--</span> 在线</span>
               <span class="hero-server-stat">版本 <span id="heroVersion">--</span></span>
               <span class="hero-server-stat">延迟 <span id="heroLatency">--</span></span>
             </div>
           </div>
-        </div>
+        </a>
       </div>
     </div>
   </div>
   <!-- 画廊控制：指示点 -->
-  <div class="hero-gallery-dots" id="heroGalleryDots"></div>
+  <div class="hero-gallery-dots" id="heroGalleryDots" role="group" aria-label="背景轮播"></div>
   <!-- Floating decorations -->
   <div class="hero-float hero-float-1" aria-hidden="true"></div>
   <div class="hero-float hero-float-2" aria-hidden="true"></div>
@@ -139,76 +139,49 @@
       <button type="button" class="btn btn-outline btn-sm server-refresh-btn" id="serverRefreshBtn">刷新状态</button>
       <span class="server-refresh-time" id="serverRefreshTime" aria-live="polite"></span>
     </div>
-    <!-- 服务器面板由 server.js 动态渲染 -->
+    <div id="serverList"></div>
   </div>
 </section>
 
-<!-- Latest News -->
 <section class="section">
   <div class="container">
-    <div class="section-head reveal">
-      <span class="section-label">NEWS</span>
-      <h2>最新动态</h2>
+    <div class="section-head home-heading reveal">
+      <div><span class="section-label">NEWS</span><h2>最新动态</h2></div>
+      <a href="news/" class="btn btn-outline btn-sm">全部资讯 →</a>
     </div>
-    <div class="grid-3 reveal" id="newsGrid">
-      <div class="news-card news-card-empty" aria-hidden="true">
-        <div class="news-date">……</div>
-        <div class="news-title">敬请期待</div>
-        <div class="news-excerpt">更多动态即将发布</div>
-      </div>
-      <div class="news-card news-card-empty" aria-hidden="true">
-        <div class="news-date">……</div>
-        <div class="news-title">敬请期待</div>
-        <div class="news-excerpt">更多动态即将发布</div>
-      </div>
-      <div class="news-card news-card-empty" aria-hidden="true">
-        <div class="news-date">……</div>
-        <div class="news-title">敬请期待</div>
-        <div class="news-excerpt">更多动态即将发布</div>
-      </div>
-    </div>
-    <div class="text-center" style="margin-top:var(--space-3xl);">
-      <a href="news/" class="btn btn-outline">查看全部资讯 →</a>
-    </div>
+    <div class="home-grid reveal" id="newsGrid"></div>
   </div>
 </section>
 
 <!-- Upcoming Events -->
-<section class="section section-alt">
+<section class="section section-alt" id="eventsSection">
   <div class="container">
     <div class="section-head reveal">
       <span class="section-label">EVENTS</span>
       <h2>近期活动</h2>
     </div>
-    <div class="event-list reveal" id="eventsGrid">
-    </div>
+    <div class="event-list reveal" id="eventsGrid"></div>
     <div class="text-center" style="margin-top:var(--space-3xl);">
       <a href="events.html" class="btn btn-outline">查看全部活动 →</a>
     </div>
   </div>
 </section>
 
-<!-- Featured Works Preview -->
 <section class="section">
   <div class="container">
-    <div class="section-head reveal">
-      <span class="section-label">GALLERY</span>
-      <h2>精选作品</h2>
+    <div class="section-head home-heading reveal">
+      <div><span class="section-label">GALLERY</span><h2>精选作品</h2></div>
+      <a href="gallery/" class="btn btn-outline btn-sm">全部作品 →</a>
     </div>
-    <div class="gallery-grid reveal">
-    </div>
-    <div class="text-center" style="margin-top:var(--space-3xl);">
-      <a href="gallery/" class="btn btn-outline">查看全部作品 →</a>
-    </div>
+    <div class="gallery-grid home-grid reveal"></div>
   </div>
 </section>
 
-<!-- Feature Entries -->
 <section class="section section-alt">
   <div class="container">
-    <div class="section-head reveal">
-      <span class="section-label">DEPARTMENTS</span>
-      <h2>三大部门</h2>
+    <div class="section-head home-heading reveal">
+      <div><span class="section-label">DEPARTMENTS</span><h2>三大部门</h2></div>
+      <a href="about.html" class="btn btn-outline btn-sm">了解更多 →</a>
     </div>
     <div class="dept-showcase reveal">
       <a href="about.html#tech" class="dept-item">
@@ -247,7 +220,7 @@
       <p>无论你是建筑大师、红石极客，还是刚刚踏入 Minecraft 世界的新人，这里都有你的一席之地。</p>
       <div class="cta-row">
         <a href="join.html" class="btn btn-gold btn-lg">立即报名</a>
-        <a href="/assets/docs/章程.pdf" class="btn btn-ghost btn-lg" style="color:#fff;border-color:rgba(255,255,255,.3);">阅读章程</a>
+        <a href="/assets/docs/章程.pdf" class="btn btn-ghost btn-lg">阅读章程</a>
       </div>
     </div>
   </div>
@@ -255,30 +228,18 @@
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/code-highlight.js?v=9a87c27"></script>
-<script defer src="/js/content.js?v=9a87c27"></script>
-<script defer src="/js/loader.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
-<script defer src="/js/site-stats.js?v=9a87c27"></script>
-<script defer src="/js/server.js?v=9a87c27"></script>
-<script defer src="/js/hero-gallery.js?v=9a87c27"></script>
-<script>
-  // 点击 Hero 服务器信息平滑滚动到 SERVER section
-  var heroServerInfo = document.getElementById('heroServerInfo');
-  if (heroServerInfo) {
-    heroServerInfo.addEventListener('click', function() {
-      var serverSection = document.getElementById('serverSection');
-      if (serverSection) {
-        serverSection.scrollIntoView({ behavior: 'smooth' });
-      }
-    });
-  }
-</script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/code-highlight.js?v=f3054e8"></script>
+<script defer src="/js/content.js?v=f3054e8"></script>
+<script defer src="/js/loader.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
+<script defer src="/js/site-stats.js?v=f3054e8"></script>
+<script defer src="/js/server.js?v=f3054e8"></script>
+<script defer src="/js/hero-gallery.js?v=f3054e8"></script>
 </body>
 </html>

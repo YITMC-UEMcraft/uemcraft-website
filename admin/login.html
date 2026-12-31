@@ -6,29 +6,16 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
   <title>管理后台登录 — UEMCraft</title>
-  <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <script src="/js/admin-theme.js?v=f3054e8"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="css/shell.css?v=f3054e8">
+  <link rel="stylesheet" href="css/admin.css?v=f3054e8">
+  <link rel="stylesheet" href="css/login.css?v=f3054e8">
 </head>
 <body class="admin-login-body">
 
@@ -37,44 +24,36 @@
 <!-- ====== Main ====== -->
 <main id="main" class="admin-login-main">
 
-<div class="admin-login-panel">
-  <div class="admin-login-brand">
-    <img src="../assets/img/logo-256.webp" alt="" width="40" height="40">
-    <div>
-      <div class="admin-login-title">UEMCraft 管理后台</div>
-      <div class="admin-login-sub">应急管理大学 Minecraft 同好会</div>
+  <div class="admin-login-panel">
+    <div class="admin-login-brand">
+      <img src="/assets/img/logo-256.webp" alt="" width="40" height="40">
+      <div>
+        <h1 class="admin-login-title">UEMCraft 管理后台</h1>
+        <div class="admin-login-sub">应急管理大学 Minecraft 同好会</div>
+      </div>
+    </div>
+    <div class="admin-login-form">
+      <p class="admin-login-desc">请使用已获管理权限的皮肤站账号登录。</p>
+      <div id="loginMessage" class="wall-form-message" role="status"></div>
+      <a class="btn btn-primary" id="loginBtn" href="/api/auth.php?action=login&amp;return=/admin/" hidden>使用皮肤站账号登录</a>
+      <button type="button" class="btn btn-ghost" id="logoutBtn" hidden>退出当前账号</button>
+      <button type="button" class="btn btn-ghost" id="loginRetry" hidden>重新检查</button>
+      <p class="admin-login-hint" id="loginHint">还没有账号？<a href="https://skin.uemcraft.cn/auth/register" target="_blank" rel="noopener">注册皮肤站账号</a></p>
+      <noscript>请启用 JavaScript 后登录。</noscript>
+    </div>
+    <div class="admin-login-foot">
+      <a href="/index.html" class="admin-login-back">← 返回网站</a>
+      <div class="theme-options admin-login-theme" role="group" aria-label="主题">
+        <button class="theme-option" data-theme-target="light" title="亮色模式" aria-label="亮色模式"><img src="/assets/svg/sun.svg" alt="" width="18" height="18"></button>
+        <button class="theme-option" data-theme-target="dark" title="深色模式" aria-label="深色模式"><img src="/assets/svg/moon.svg" alt="" width="18" height="18"></button>
+        <button class="theme-option" data-theme-target="mc" title="MC 主题" aria-label="MC 主题"><img src="/assets/svg/mc_theme.svg" alt="" width="18" height="18"></button>
+      </div>
     </div>
   </div>
-
-  <div id="loginPrompt" class="admin-login-form">
-    <p class="admin-login-desc">使用皮肤站账号登录。首次登录的账号将自动成为超级管理员，其余账号为普通用户。</p>
-    <a class="btn btn-primary" href="/api/auth.php?action=login&amp;return=/admin/">使用皮肤站账号登录</a>
-    <button type="button" class="btn btn-ghost" id="logoutBtn" style="display:none;">退出当前账号</button>
-    <p class="admin-login-hint">还没有账号？<a href="https://skin.uemcraft.cn/auth/register" target="_blank" rel="noopener">注册皮肤站账号</a></p>
-  </div>
-
-  <span id="loginMessage" class="wall-form-message" role="status" aria-live="polite"></span>
-
-  <div class="admin-login-foot">
-    <a href="/index.html" class="admin-login-back">← 返回网站</a>
-    <div class="theme-options admin-login-theme">
-      <button class="theme-option" data-theme-target="light" title="亮色模式" aria-label="亮色模式"><img src="/assets/svg/sun.svg" alt="" width="18" height="18"></button>
-      <button class="theme-option" data-theme-target="dark" title="深色模式" aria-label="深色模式"><img src="/assets/svg/moon.svg" alt="" width="18" height="18"></button>
-      <button class="theme-option" data-theme-target="mc" title="MC 主题" aria-label="MC 主题"><img src="/assets/svg/mc_theme.svg" alt="" width="18" height="18"></button>
-    </div>
-  </div>
-</div>
-
 </main>
 
-
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/admin-login.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/admin-auth.js?v=f3054e8"></script>
+<script defer src="/js/admin-login.js?v=f3054e8"></script>
 </body>
 </html>

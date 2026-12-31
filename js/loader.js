@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var loader = document.getElementById('pageLoader');
   if (!loader) return;
 
-  if (!sessionStorage.getItem('introDone')) {
+  if (!sessionStorage.getItem('introDone') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     sessionStorage.setItem('introDone', '1');
 
     // 为 logo 生成全屏像素涟漪（Canvas2D arc，fixed 定位铺满视口）
@@ -102,7 +102,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if (bar) bar.style.width = progress + '%';
     }, 200);
 
+    var finished = false;
     var done = function () {
+      if (finished) return;
+      finished = true;
       clearInterval(timer);
       // 停止涟漪生成并清理已有涟漪 canvas
       if (rippleLogo) { rippleLogo.removeEventListener('animationiteration', spawnRipple); }
@@ -110,8 +113,6 @@ document.addEventListener('DOMContentLoaded', function () {
       setTimeout(function () {
         loader.classList.add('is-done');
         setTimeout(function () {
-          var heroContent = document.querySelector('.hero-index-content');
-          if (heroContent) heroContent.classList.add('is-revealed');
           var heroSection = document.querySelector('.hero-index');
           if (heroSection) heroSection.classList.add('is-loaded');
           var reveals = document.querySelectorAll('.hero-index .reveal');
@@ -131,8 +132,6 @@ document.addEventListener('DOMContentLoaded', function () {
   } else {
     // 本次会话已播放过——跳过动画但保持 hero 效果
     loader.remove();
-    var heroContent = document.querySelector('.hero-index-content');
-    if (heroContent) heroContent.classList.add('is-revealed');
     var heroSection = document.querySelector('.hero-index');
     if (heroSection) heroSection.classList.add('is-loaded');
     document.querySelectorAll('.hero-index .reveal').forEach(function (el, i) {

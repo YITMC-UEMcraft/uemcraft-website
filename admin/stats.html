@@ -6,32 +6,20 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
   <title>首页数据 — UEMCraft</title>
-  <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <script src="/js/admin-theme.js?v=f3054e8"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="css/shell.css?v=f3054e8">
+  <link rel="stylesheet" href="css/admin.css?v=f3054e8">
+  <link rel="stylesheet" href="css/operations.css?v=f3054e8">
 </head>
-<body>
-<script src="/js/components-admin.js?v=9a87c27"></script>
+<body class="admin-app admin-gated">
+<noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
+<script src="/js/components-admin.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -39,7 +27,7 @@
 
 <div class="admin-page-header">
   <h1>首页数据</h1>
-  <p class="hero-sub">管理首页 Hero 下方的社团统计条</p>
+  <p class="hero-sub">编辑首页展示的社团统计数据</p>
   <nav class="breadcrumb" aria-label="面包屑">
     <a href="/index.html">首页</a> <span>/</span> <a href="index.html">管理后台</a> <span>/</span> <span>首页数据</span>
   </nav>
@@ -48,47 +36,41 @@
 <section class="section">
   <div class="container">
 
-    <div class="admin-toolbar">
-      <div class="admin-toolbar-right" style="margin-left:auto;">
-        <span class="text-muted">共 <strong id="statTotal">0</strong> 条</span>
-        <button type="button" class="btn btn-primary btn-sm" id="addStatBtn">+ 新增数据</button>
-      </div>
+    <div class="admin-toolbar entry-toolbar">
+      <span class="text-muted">共 <strong id="statTotal">—</strong> 条</span>
+      <button type="button" class="btn btn-primary btn-sm" id="addStatBtn">+ 新增数据</button>
     </div>
 
-    <form id="statForm" class="admin-card" style="display:none; margin-bottom:var(--space-lg);">
+    <form id="statForm" class="admin-card entry-editor" hidden>
+      <h2 id="statHeading">新增数据</h2>
       <div class="form-group">
         <label for="statLabel">名称</label>
-        <input id="statLabel" class="form-input" maxlength="50" placeholder="如：注册成员">
+        <input id="statLabel" name="label" required pattern=".*\S.*" title="请填写内容" class="form-input" maxlength="50" placeholder="如：注册成员">
       </div>
       <div class="form-group">
         <label for="statValue">数值</label>
-        <input id="statValue" class="form-input" maxlength="50" placeholder="如：150+">
+        <input id="statValue" name="value" required pattern=".*\S.*" title="请填写内容" class="form-input" maxlength="50" placeholder="如：150+">
       </div>
       <div class="form-group">
         <label for="statSort">排序（小的在前）</label>
-        <input id="statSort" type="number" class="form-input" value="0">
+        <input id="statSort" name="sort_order" type="number" class="form-input" value="0">
       </div>
-      <div style="display:flex;gap:var(--space-sm);align-items:center;flex-wrap:wrap;">
+      <div class="entry-actions">
         <button type="submit" class="btn btn-primary" id="statSaveBtn">新增</button>
         <button type="button" class="btn btn-ghost" id="statCancelBtn">取消</button>
-        <span id="statMessage" class="wall-form-message" role="status" aria-live="polite"></span>
       </div>
     </form>
 
-    <div id="statList" class="admin-list"></div>
-    <div id="statStatus" class="wall-loading">正在加载…</div>
+    <div id="statMessage" class="wall-form-message" role="status"></div>
+    <div id="statList" class="admin-list entry-list"></div>
+    <div id="statStatus" class="wall-loading" role="status">正在加载…</div>
   </div>
 </section>
 
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/admin-stats.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/admin-auth.js?v=f3054e8"></script>
+<script defer src="/js/admin-entries.js?v=f3054e8"></script>
 </body>
 </html>

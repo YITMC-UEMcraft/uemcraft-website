@@ -23,14 +23,15 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/community-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -38,7 +39,7 @@
 <section class="page-hero">
   <div class="container">
     <h1 id="playerTitle">玩家数据</h1>
-    <p class="hero-sub" id="playerSub">加载中…</p>
+    <p class="hero-sub">跑酷玩家数据</p>
     <nav class="breadcrumb" aria-label="面包屑">
       <a href="/index.html">首页</a> <span>/</span> <a href="/parkour/">跑酷排行</a> <span>/</span> <span id="playerCrumb">玩家数据</span>
     </nav>
@@ -47,7 +48,7 @@
 
 <section class="section section-alt">
   <div class="container">
-    <div id="playerStatus" class="wall-loading">正在加载…</div>
+    <div id="playerStatus" class="wall-loading" role="status">正在加载…</div>
 
     <div id="playerCard" class="parkour-player-card" style="display:none;">
       <img id="playerAvatar" class="parkour-avatar-lg" src="" alt="">
@@ -60,10 +61,10 @@
       </div>
     </div>
 
-    <section class="parkour-block">
+    <section class="parkour-block" id="mapBlock" hidden>
       <h3 class="parkour-block-title">地图表现</h3>
       <div class="parkour-table-wrap">
-        <table class="parkour-ranking">
+        <table class="parkour-ranking" aria-label="地图表现">
           <thead>
             <tr>
               <th>地图</th>
@@ -78,15 +79,15 @@
       </div>
     </section>
 
-    <section class="parkour-block">
+    <section class="parkour-block" id="trendBlock" hidden>
       <h3 class="parkour-block-title">排名趋势</h3>
       <div id="trendWrap" class="parkour-trend"></div>
     </section>
 
-    <section class="parkour-block">
+    <section class="parkour-block" id="historyBlock" hidden>
       <h3 class="parkour-block-title">最近成绩</h3>
       <div class="parkour-table-wrap">
-        <table class="parkour-ranking">
+        <table class="parkour-ranking" aria-label="最近成绩">
           <thead>
             <tr>
               <th>地图</th>
@@ -104,12 +105,12 @@
 </section>
 </main>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/parkour-player.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/parkour-player.js?v=f3054e8"></script>
 </body>
 </html>

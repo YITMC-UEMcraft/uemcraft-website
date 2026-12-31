@@ -1479,6 +1479,22 @@ function migrateWallTables($db, $driver) {
 
 // ---- 分页辅助 ----
 
+// 管理列表按字面匹配关键词。列名只能来自各模块的固定列表。
+// 每列使用独立占位符，兼容 MySQL 原生预处理与 SQLite。
+function adminListSearch($query, array $columns, &$where, &$params) {
+    $query = is_string($query) ? trim($query) : '';
+    if ($query === '') return;
+
+    $pattern = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+    $matches = [];
+    foreach ($columns as $index => $column) {
+        $key = ':q' . $index;
+        $matches[] = "$column LIKE $key ESCAPE '!'";
+        $params[$key] = $pattern;
+    }
+    $where .= ($where === '' ? 'WHERE ' : ' AND ') . '(' . implode(' OR ', $matches) . ')';
+}
+
 function paginate($db, $countSql, $dataSql, $params = [], $page = 1, $limit = 20) {
     $page  = max(1, intval($page));
     $limit = min(100, max(1, intval($limit)));

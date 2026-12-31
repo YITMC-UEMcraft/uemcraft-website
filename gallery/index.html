@@ -23,14 +23,15 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/content-pages.css?v=f3054e8">
 </head>
 <body>
-<script src="/js/components-header.js?v=9a87c27"></script>
+<script src="/js/components-header.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -49,7 +50,8 @@
 
 <section class="section section-alt">
   <div class="container container-wide">
-    <div class="gallery-filter" id="galleryFilter"></div>
+    <div class="gallery-filter" id="galleryFilter" role="group" aria-label="按分类筛选作品"></div>
+    <div id="worksStatus" class="sr-only" role="status"></div>
     <div id="worksGrid" class="works-grid">
       <div class="wall-loading">正在加载作品…</div>
     </div>
@@ -72,28 +74,28 @@
 </main>
 
 <!-- Lightbox -->
-<div id="worksLightbox" class="lightbox" aria-modal="true" role="dialog" aria-label="作品预览">
+<dialog id="worksLightbox" class="lightbox" aria-label="作品预览">
   <button class="lightbox-close" aria-label="关闭"></button>
   <button class="lightbox-prev lightbox-nav" aria-label="上一张">&lt;</button>
   <button class="lightbox-next lightbox-nav" aria-label="下一张">&gt;</button>
   <div class="lightbox-body">
-    <img class="lightbox-img" src="" alt="">
+    <img class="lightbox-img" alt="">
     <div class="lightbox-caption">
       <h3 class="lightbox-title"></h3>
       <p class="lightbox-desc"></p>
       <button class="btn btn-primary btn-sm lightbox-download">下载图片</button>
     </div>
   </div>
-</div>
+</dialog>
 
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/reveal.js?v=9a87c27"></script>
-<script defer src="/js/lightbox.js?v=9a87c27"></script>
-<script defer src="/js/gallery.js?v=9a87c27"></script>
+<script src="/js/components-footer.js?v=f3054e8"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/cjk-spacing.js?v=f3054e8"></script>
+<script defer src="/js/nav.js?v=f3054e8"></script>
+<script defer src="/js/page-transition.js?v=f3054e8"></script>
+<script defer src="/js/theme.js?v=f3054e8"></script>
+<script defer src="/js/reveal.js?v=f3054e8"></script>
+<script defer src="/js/lightbox.js?v=f3054e8"></script>
+<script defer src="/js/gallery.js?v=f3054e8"></script>
 </body>
 </html>

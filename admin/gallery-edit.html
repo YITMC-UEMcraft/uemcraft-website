@@ -5,38 +5,23 @@
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#213d87">
-  <title id="pageTitle">编辑作品 — UEMCraft</title>
-  <link rel="icon" href="../favicon.ico" type="images/x-icon">
-  <script>
-    (function(){
-      var t = localStorage.getItem('uemcraft-theme');
-      if(!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.style.colorScheme = t;
-      var tex = localStorage.getItem('uemcraft-texture');
-      if(tex && tex !== 'none'){
-        document.documentElement.setAttribute('data-texture', tex);
-        var s = document.createElement('style');
-        s.id = 'texture-style';
-        s.textContent = 'body::after{background-image:url(/assets/img/background_textures/'+tex+'.png);}';
-        document.head.appendChild(s);
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/base.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/layout.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/components.css?v=9a87c27">
-  <link rel="stylesheet" href="/css/pages.css?v=9a87c27">
-  <link rel="stylesheet" href="css/admin.css?v=9a87c27">
+  <title id="pageTitle">新建作品 — UEMCraft</title>
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <script src="/js/admin-theme.js?v=f3054e8"></script>
+  <link rel="stylesheet" href="/css/tokens.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/base.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/layout.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/components.css?v=f3054e8">
+  <link rel="stylesheet" href="/css/pages.css?v=f3054e8">
+  <link rel="stylesheet" href="css/shell.css?v=f3054e8">
+  <link rel="stylesheet" href="css/admin.css?v=f3054e8">
+  <link rel="stylesheet" href="css/edit.css?v=f3054e8">
 </head>
-<body>
-<script src="/js/components-admin.js?v=9a87c27"></script>
+<body class="admin-app admin-gated">
+<noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
+<script src="/js/components-admin.js?v=f3054e8"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
-
-
-
 
 <!-- ====== Main ====== -->
 <main id="main">
@@ -51,105 +36,105 @@
 
 <section class="section">
   <div class="container">
-    <form id="workForm" class="admin-edit-form" novalidate>
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label for="inputTitle">标题 <span class="required">*</span></label>
-          <input type="text" id="inputTitle" class="form-input" placeholder="作品标题" required maxlength="255">
+    <div id="editLoad" class="edit-load" role="status">
+      <span id="editLoadText">正在载入表单…</span>
+      <button id="editRetry" type="button" class="btn btn-ghost btn-sm" hidden>重新加载</button>
+    </div>
+    <form id="workForm" class="admin-edit-form" method="post" novalidate hidden>
+      <fieldset class="edit-section">
+        <legend>基本信息</legend>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputTitle">标题 <span class="required">*</span></label>
+            <input type="text" id="inputTitle" name="title" class="form-input" placeholder="作品标题" required maxlength="255">
+          </div>
         </div>
-      </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputSlug">网址标识（Slug） <span class="required">*</span></label>
+            <input type="text" id="inputSlug" name="slug" maxlength="255" autocapitalize="none" spellcheck="false" class="form-input" placeholder="例如 uemcraft-2026" required>
+            <small class="form-help">至少 2 位，可用英文字母、数字和中间的连字符</small>
+          </div>
+          <div class="form-group">
+            <label for="inputStatus">状态</label>
+            <select id="inputStatus" name="status" class="form-input">
+              <option value="draft">草稿</option>
+              <option value="published">已发布</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputCategory">分类</label>
+            <input type="text" id="inputCategory" name="category" maxlength="100" class="form-input" list="categoryList" placeholder="输入或选择分类">
+            <datalist id="categoryList"></datalist>
+            <small class="form-help">可输入新分类或从已有分类中选择</small>
+          </div>
+          <div class="form-group">
+            <label for="inputAuthor">作者</label>
+            <input type="text" id="inputAuthor" name="author" maxlength="100" class="form-input" placeholder="作品作者">
+          </div>
+          <div class="form-group">
+            <label for="inputSortOrder">排序权重</label>
+            <input type="number" id="inputSortOrder" name="sort_order" max="2147483647" class="form-input" value="0" min="0">
+            <small class="form-help">数值越小越靠前</small>
+          </div>
+        </div>
+      </fieldset>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label for="inputSlug">Slug <span class="required">*</span></label>
-          <input type="text" id="inputSlug" class="form-input" placeholder="url-slug" required pattern="[a-z0-9\-]+">
+      <fieldset class="edit-section">
+        <legend>作品介绍</legend>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputCover">封面图 URL</label>
+            <input type="text" id="inputCover" name="cover" maxlength="500" inputmode="url" class="form-input" placeholder="/assets/img/gallery/xxx.jpg">
+            <small class="form-help">卡片列表中显示的缩略图</small>
+          </div>
+          <div class="form-group">
+            <label for="inputImage">大图 URL</label>
+            <input type="text" id="inputImage" name="image" maxlength="500" inputmode="url" class="form-input" placeholder="/assets/img/gallery/xxx-large.jpg">
+            <small class="form-help">详情页高清图，留空则使用封面图</small>
+          </div>
         </div>
-        <div class="form-group">
-          <label for="inputStatus">状态</label>
-          <select id="inputStatus" class="form-input">
-            <option value="published">已发布</option>
-            <option value="draft">草稿</option>
-          </select>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputDescription">简短描述</label>
+            <textarea id="inputDescription" name="description" class="form-textarea" rows="3" placeholder="作品简介（卡片中显示）" maxlength="1000"></textarea>
+          </div>
         </div>
-      </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputMarkdown">详细描述（Markdown）</label>
+            <textarea id="inputMarkdown" name="markdown" class="form-textarea admin-content-textarea" rows="12" placeholder="支持 Markdown 格式，详情页中展示"></textarea>
+            <small class="form-help">支持 Markdown 语法，详情页中渲染为富文本</small>
+          </div>
+        </div>
+      </fieldset>
 
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label for="inputCover">封面图 URL</label>
-          <input type="text" id="inputCover" class="form-input" placeholder="/assets/img/gallery/xxx.jpg">
-          <small class="form-help">卡片列表中显示的缩略图</small>
+      <fieldset class="edit-section">
+        <legend>相册与下载</legend>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="addGalleryImage">相册图片</label>
+            <div id="galleryImagesList" class="dynamic-list"></div>
+            <button type="button" class="btn btn-ghost btn-sm" id="addGalleryImage">+ 添加图片</button>
+            <small class="form-help">添加多张图片 URL，详情页中以相册形式展示</small>
+          </div>
         </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label for="inputImage">大图 URL</label>
-          <input type="text" id="inputImage" class="form-input" placeholder="/assets/img/gallery/xxx-large.jpg">
-          <small class="form-help">Lightbox 中展示的高清大图，留空则使用封面图</small>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="addDownloadLink">下载链接</label>
+            <div id="downloadLinksList" class="dynamic-list"></div>
+            <button type="button" class="btn btn-ghost btn-sm" id="addDownloadLink">+ 添加链接</button>
+            <small class="form-help">添加下载按钮，每个链接需要填写名称和 URL</small>
+          </div>
         </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label for="inputCategory">分类</label>
-          <input type="text" id="inputCategory" class="form-input" list="categoryList" placeholder="输入或选择分类">
-          <datalist id="categoryList"></datalist>
-          <small class="form-help">可输入新分类或从已有分类中选择</small>
-        </div>
-        <div class="form-group">
-          <label for="inputAuthor">作者</label>
-          <input type="text" id="inputAuthor" class="form-input" placeholder="作品作者">
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label for="inputSortOrder">排序权重</label>
-          <input type="number" id="inputSortOrder" class="form-input" value="0" min="0">
-          <small class="form-help">数值越小越靠前</small>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label for="inputDescription">简短描述</label>
-          <textarea id="inputDescription" class="form-textarea" rows="3" placeholder="作品简介（卡片中显示）" maxlength="1000"></textarea>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label for="inputMarkdown">详细描述（Markdown）</label>
-          <textarea id="inputMarkdown" class="form-textarea" rows="12" placeholder="支持 Markdown 格式，详情页中展示"></textarea>
-          <small class="form-help">支持 Markdown 语法，详情页中渲染为富文本</small>
-        </div>
-      </div>
-
-      <!-- 相册图片管理 -->
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label>相册图片</label>
-          <div id="galleryImagesList" class="dynamic-list"></div>
-          <button type="button" class="btn btn-ghost btn-sm" id="addGalleryImage" style="margin-top:var(--space-sm);">+ 添加图片</button>
-          <small class="form-help">添加多张图片 URL，详情页中以相册形式展示</small>
-        </div>
-      </div>
-
-      <!-- 下载链接管理 -->
-      <div class="form-row">
-        <div class="form-group form-group--full">
-          <label>下载链接</label>
-          <div id="downloadLinksList" class="dynamic-list"></div>
-          <button type="button" class="btn btn-ghost btn-sm" id="addDownloadLink" style="margin-top:var(--space-sm);">+ 添加链接</button>
-          <small class="form-help">添加下载按钮，每个链接需要填写名称和 URL</small>
-        </div>
-      </div>
-
-      <span id="formMessage" class="wall-form-message" role="status" aria-live="polite"></span>
+      </fieldset>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary" id="saveBtn">保存</button>
+        <span id="formMessage" class="wall-form-message" role="status" aria-live="polite"></span>
         <a href="gallery.html" class="btn btn-ghost">取消</a>
+        <button type="submit" class="btn btn-primary" id="saveBtn" aria-keyshortcuts="Control+S Meta+S" title="保存（Ctrl / ⌘ + S）">保存</button>
       </div>
     </form>
   </div>
@@ -157,14 +142,9 @@
 
 </main>
 
-
-<script src="/js/components-footer.js?v=9a87c27"></script>
-<script defer src="/js/utils.js?v=9a87c27"></script>
-<script defer src="/js/cjk-spacing.js?v=9a87c27"></script>
-<script defer src="/js/nav.js?v=9a87c27"></script>
-<script defer src="/js/page-transition.js?v=9a87c27"></script>
-<script defer src="/js/theme.js?v=9a87c27"></script>
-<script defer src="/js/admin-auth.js?v=9a87c27"></script>
-<script defer src="/js/admin-edit.js?v=9a87c27"></script>
+<script defer src="/js/utils.js?v=f3054e8"></script>
+<script defer src="/js/admin-auth.js?v=f3054e8"></script>
+<script defer src="/js/marked.umd.js?v=f3054e8"></script>
+<script defer src="/js/admin-edit.js?v=f3054e8"></script>
 </body>
 </html>

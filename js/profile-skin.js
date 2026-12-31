@@ -19,11 +19,12 @@
   var img = new Image();
 
   img.onload = function () {
+    var rotating = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     try {
       viewer = new MCSkin3D.SkinViewer(stage);
       viewer.setSkin(img);
       viewer.setView('front');
-      viewer.setAutoRotate(true);
+      viewer.setAutoRotate(rotating);
     } catch (e) {
       if (viewer) { try { viewer.dispose(); } catch (e2) {} }
       return;
@@ -43,15 +44,18 @@
     }
 
     // 暂停 / 继续自动旋转（按钮切换 pause / continue 图标）
-    var rotating = true;
     var rotateBtn = document.getElementById('skinRotate');
     if (rotateBtn) {
-      rotateBtn.addEventListener('click', function () {
-        rotating = !rotating;
-        viewer.setAutoRotate(rotating);
+      function updateRotateButton() {
         rotateBtn.classList.toggle('is-paused', !rotating);
         rotateBtn.title = rotating ? '暂停旋转' : '继续旋转';
         rotateBtn.setAttribute('aria-label', rotating ? '暂停旋转' : '继续旋转');
+      }
+      updateRotateButton();
+      rotateBtn.addEventListener('click', function () {
+        rotating = !rotating;
+        viewer.setAutoRotate(rotating);
+        updateRotateButton();
       });
     }
   };

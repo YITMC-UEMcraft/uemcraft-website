@@ -2,14 +2,13 @@
    lightbox.js — 共享图片查看器：缩放 / 拖拽平移 / 双指捏合
    ------------------------------------------------------------
    全站三处图片查看器共用：docs 阅读页、作品详情页、作品列表页。
-   各页自己负责「打开 / 关闭 / 切换图片 / 上下张」的逻辑，
-   本模块只负责「怎么看」：缩放、平移、以及右下角的缩放控件。
+   各页负责设置图片和切换上下张。使用原生 dialog 管理焦点和 Esc 关闭。
 
    用法：
      var lb = UEMLightbox.enhance(document.getElementById('worksLightbox'));
 
    约定（DOM 结构）：
-     .lightbox
+     dialog.lightbox
        .lightbox-close           关闭按钮（图标由 CSS 背景提供）
        .lightbox-prev/.lightbox-next   可选，上下张
        .lightbox-body
@@ -29,7 +28,6 @@ window.UEMLightbox = (function () {
   var MAX_SCALE = 12;     // 需要看清局部细节，放大上限给得宽一些
   var ZOOM_STEP = 1.5;   // 按钮每次缩放的倍率
   var DBLCLICK_SCALE = 2; // 双击放大到的倍率
-  var DRAG_SLOP = 3;      // 超过这个位移才算拖拽，用于区分点击
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -47,6 +45,11 @@ window.UEMLightbox = (function () {
     var body = root.querySelector('.lightbox-body');
     var img = root.querySelector('.lightbox-img');
     if (!body || !img) return null;
+
+    root.querySelector('.lightbox-close').addEventListener('click', function () { root.close(); });
+    root.addEventListener('click', function (e) {
+      if (e.target === root) root.close();
+    });
 
     /* ---- 裁剪视口：图片放在 stage 里，缩放后被 stage 裁掉溢出部分 ---- */
     var stage = root.querySelector('.lightbox-stage');
@@ -155,7 +158,7 @@ window.UEMLightbox = (function () {
 
     /* ---- 滚轮缩放：以光标为定点，需要 passive:false 才能 preventDefault ---- */
     stage.addEventListener('wheel', function (e) {
-      if (!root.classList.contains('is-open')) return;
+      if (!root.open) return;
       e.preventDefault();
       // deltaY 在不同设备上量级差别很大，用指数映射拉平手感
       var factor = Math.exp(-e.deltaY * 0.0015);
@@ -268,7 +271,7 @@ window.UEMLightbox = (function () {
 
     /* ---- 键盘：+ / - / 0（Esc 与左右方向键仍由各页自己处理） ---- */
     document.addEventListener('keydown', function (e) {
-      if (!root.classList.contains('is-open')) return;
+      if (!root.open) return;
       var t = e.target;
       // 输入框里打字时不抢键
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -278,13 +281,10 @@ window.UEMLightbox = (function () {
       else if (e.key === '0') { reset(); e.preventDefault(); }
     });
 
-    /* ---- 换图或重新打开时自动复位，避免把上一张的缩放带过来 ---- */
-    if (window.MutationObserver) {
-      new MutationObserver(reset).observe(img, { attributes: true, attributeFilter: ['src'] });
-      new MutationObserver(function () {
-        if (root.classList.contains('is-open')) reset();
-      }).observe(root, { attributes: true, attributeFilter: ['class'] });
-    }
+    // 仅在换图或开关弹窗时复位，缩放本身也会更新根元素的 class。
+    new MutationObserver(reset).observe(img, { attributes: true, attributeFilter: ['src'] });
+    new MutationObserver(reset).observe(root, { attributes: true, attributeFilter: ['open'] });
+    img.addEventListener('load', apply);
 
     apply();
 
