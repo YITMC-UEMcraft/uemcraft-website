@@ -34,6 +34,7 @@ try {
 
     // 不加载留言正文、捐赠金额、用户信息或服务器地址。
     $tables = [
+        'archives' => 'archives',
         'wall' => 'messages', 'donations' => 'donations', 'parkour' => 'parkour_maps',
         'servers' => 'servers', 'pcl' => 'pcl_cards', 'stats' => 'site_stats', 'timeline' => 'timeline_events',
     ];

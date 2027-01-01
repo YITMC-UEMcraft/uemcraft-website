@@ -7,7 +7,7 @@
   const esc = Auth.escapeHtml;
   const labels = { news: '新闻', events: '活动', works: '作品', docs: '文档' };
   const units = { wall: '条留言', donations: '条记录', servers: '台服务器', pcl: '张卡片', parkour: '张地图',
-    stats: '项数据', timeline: '个节点', users: '位用户', images: '' };
+    stats: '项数据', timeline: '个节点', users: '位用户', images: '', archives: '个文件' };
   const statuses = { published: '已发布', draft: '草稿', upcoming: '即将开始', ongoing: '进行中', past: '已结束' };
   const filter = byId('recentType');
   const refresh = byId('refreshDashboard');

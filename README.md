@@ -24,7 +24,7 @@ HTML5 + CSS3 + Vanilla JS 前端，PHP + SQLite/MySQL 后端，零框架零依�
 | 项目 | 要求 |
 |------|------|
 | PHP | 7.4+ |
-| PHP 扩展 | PDO, SQLite3（默认）或 PDO, MySQL |
+| PHP 扩展 | PDO, SQLite3（默认）或 PDO, MySQL。后台上传 ZIP 另需 zip（ZipArchive） |
 | Web 服务器 | Nginx / Apache / 宝塔 |
 | 数据库 | SQLite（零配置，运行期自动生成）或 MySQL 5.7+ / MariaDB 10.3+ |
 
@@ -56,6 +56,8 @@ npx serve .
 | `OAUTH_SESSION_TTL` | 否 | 登录会话有效期（秒），默认 30 天滑动续期 |
 | `SITE_DB_DRIVER` | 否 | `sqlite`（默认）或 `mysql` |
 | `SITE_DB_HOST/PORT/NAME/USER/PASS` | 否 | MySQL 连接参数（driver=mysql 时必填） |
+| `ZIP_MAX_MB` | 否 | 单个 ZIP 的大小上限，单位 MiB，默认 2048。大文件请使用 64 位 PHP |
+| `ZIP_TEMP_DIR` | 否 | 已存在、PHP 可写且在网站根目录外的临时目录，默认使用 PHP 系统临时目录 |
 | `WALL_DB_DRIVER` | 否 | `sqlite`（默认）或 `mysql` |
 | `WALL_DB_HOST/PORT/NAME/USER/PASS` | 否 | 留言墙 MySQL 连接参数 |
 | `MODERATION_API_KEY` | 否 | 硅基流动 API Key，启用留言 AI 审核 |
@@ -97,6 +99,14 @@ server {
         fastcgi_pass unix:/run/php/php8.2-fpm.sock;  # 按实际 PHP 版本调整
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
         include fastcgi_params;
+    }
+
+    # ZIP 下载仅开放静态 .zip 文件
+    location ^~ /assets/downloads/ {
+        autoindex off;
+        if ($uri !~ "\.zip$") { return 404; }
+        add_header X-Content-Type-Options nosniff;
+        try_files $uri =404;
     }
 
     # 禁止访问数据库文件和内部文件
@@ -186,18 +196,31 @@ sudo certbot --apache -d uemcraft.cn
 
 首次访问 API 端点时，SQLite 数据库（`api/site.db`、`api/wall.db`）会自动创建并建表，无需手动初始化。
 
+### 6. 托管 ZIP 文件
+
+1. 在网站使用的 PHP 版本中启用 `zip` 扩展。创建 `assets/downloads/` 并允许 PHP 写入、Web 服务器读取。请关闭目录浏览，只公开最终的 `.zip` 文件。更新部署时保留此目录，并与站点数据库的 `archives` 表一起备份。
+2. 上传用每片最多 1 MiB 的二进制 POST。代理和 PHP 的单次请求限制建议至少为 2 MiB（Nginx 的 `client_max_body_size` 和 PHP 的 `post_max_size`）。不需要把 `upload_max_filesize` 提高到整包大小。末尾的 ZIP 结构检查与 SHA-1 计算需要时间，大文件遇到网关超时时检查 PHP-FPM 和代理超时设置。
+3. 建议把 `ZIP_TEMP_DIR` 设为与下载目录同一文件系统的私有目录，并确保 PHP 的 `open_basedir` 允许访问。跨盘或无法创建硬链接时发布需要额外容纳一份完整文件。多实例站点需要共享临时目录、下载目录和文件锁。开始新上传时会清理闲置超过 24 小时的任务。
+4. 在「用户与权限」给管理员分配「ZIP 文件」，超级管理员已有权限。打开 [ZIP 文件管理](admin/archives.html)，一次选择一个 ZIP，确认后开始上传。中断时保持页面打开并点击「重试」，关闭或刷新页面后需要重新上传。每次上传都会生成独立的公开直链，同名包也不会覆盖旧文件。
+5. Java 版服务器可用「复制资源包配置」填入 `server.properties` 的 `resource-pack` 和 `resource-pack-sha1`，请从客户端可访问的正式域名复制。资源包需要在 ZIP 根目录包含 `pack.mcmeta`，还要符合客户端版本和大小限制。图集或整合包可在作品编辑页「相册与下载」选择 ZIP，也可以复制直链用于其他页面。
+
+**持有链接即可匿名下载**，包括从草稿或内部文档引用的文件。服务器不会解压或扫描包内内容，请只上传可公开分发的文件。删除前系统检查作品、新闻、活动、文档和 PCL 主页中的引用，站外链接和服务器配置请自行核对。
+
+在本地运行 `node scripts/test-archives.mjs` 可用临时站点和 SQLite 数据库验证上传、下载和删除。需要 Node.js 20+ 及带有 pdo_sqlite、zip 扩展的 PHP CLI。
+
 ### Nginx + PHP-FPM 一键部署脚本（Debian/Ubuntu）
 
 ```bash
 #!/bin/bash
 # 安装 Nginx + PHP + SQLite
-apt update && apt install -y nginx php-fpm php-sqlite3 php-mbstring certbot python3-certbot-nginx
+apt update && apt install -y nginx php-fpm php-sqlite3 php-mbstring php-zip certbot python3-certbot-nginx
 
 # 设置项目目录
 SITE_DIR=/var/www/uemcraft
 mkdir -p $SITE_DIR
 # cp -r /path/to/project/* $SITE_DIR/
 chown -R www-data:www-data $SITE_DIR/api/
+install -d -o www-data -g www-data -m 755 "$SITE_DIR/assets/downloads"
 
 # 写入 Nginx 配置
 cat > /etc/nginx/sites-available/uemcraft <<'EOF'
@@ -215,6 +238,12 @@ server {
         include fastcgi_params;
     }
     location ~ /\.(db|env) { deny all; }
+    location ^~ /assets/downloads/ {
+        autoindex off;
+        if ($uri !~ "\.zip$") { return 404; }
+        add_header X-Content-Type-Options nosniff;
+        try_files $uri =404;
+    }
 }
 EOF
 

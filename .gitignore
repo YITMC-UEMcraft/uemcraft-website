@@ -15,6 +15,9 @@ assets/img/news/
 assets/img/gallery/
 #   图片管理
 
+assets/downloads/
+#   后台托管的 ZIP 文件
+
 homepage/example.xaml
 #   PCL2示例主页
 

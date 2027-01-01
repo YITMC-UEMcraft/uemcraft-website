@@ -89,6 +89,7 @@ const ADMIN_PERMISSION_NODES = [
     'servers'   => '服务器管理',
     'pcl'       => 'PCL 主页',
     'images'    => '图片管理',
+    'archives'  => 'ZIP 文件',
     'parkour'   => '跑酷排行',
     'wall'      => '留言墙管理',
     'stats'     => '首页数据',
@@ -876,6 +877,16 @@ function createSiteTables($db, $driver) {
 }
 
 function migrateSiteTables($db, $driver) {
+    // ZIP 本体由 Web 服务器分发，只在数据库保存已发布文件的元数据。
+    $db->exec("CREATE TABLE IF NOT EXISTS archives (
+        id CHAR(32) PRIMARY KEY,
+        name VARCHAR(190) NOT NULL,
+        size BIGINT NOT NULL,
+        sha1 CHAR(40) NOT NULL,
+        user_id BIGINT NOT NULL,
+        created_at BIGINT NOT NULL
+    )" . ($driver === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : ''));
+
     // 迁移：新增用户账号相关表（users / user_sessions / oauth_states）
     createUserTables($db, $driver);
     // 迁移：新增首页数据/发展历程表

@@ -147,7 +147,17 @@
 .admin-list-grid .list-entry .admin-card-thumb { display: block; aspect-ratio: 16 / 9; }
 .content-list-page .wall-pagination { flex-wrap: wrap; gap: 10px; }
 
-/* 图片管理 */
+/* ZIP 与图片管理 */
+#archiveList code { overflow-wrap: anywhere; white-space: normal; font-family: var(--font-mono); }
+#manualCopy { width: min(94vw, 600px); }
+#manualCopy textarea { width: 100%; margin-top: 12px; font-family: var(--font-mono); }
+#archiveList .admin-card-actions { max-width: none; flex: 0 1 auto; }
+#archiveList .entry-content { flex: 1 1 280px; }
+@media (max-width: 768px) {
+  #archiveList .entry-content { flex-basis: auto; }
+  #archiveList .admin-card-actions { justify-content: flex-start; }
+}
+
 .content-list-page .admin-upload-zone {
   display: grid;
   justify-items: center;
@@ -205,7 +215,7 @@
 .image-rename { padding: 0 12px 12px; }
 .image-rename label { font-size: var(--fs-sm); width: 100%; }
 .image-rename input { display: block; width: 100%; margin-top: 4px; }
-#imagePreview, #imageReferences {
+#imagePreview, #imageReferences, #manualCopy {
   margin: auto;
   max-width: min(1100px, 94vw);
   max-height: 96dvh;
@@ -215,7 +225,7 @@
   background: var(--c-surface);
   color: var(--c-heading);
 }
-#imagePreview::backdrop, #imageReferences::backdrop { background: rgb(6 11 23 / 70%); }
+#imagePreview::backdrop, #imageReferences::backdrop, #manualCopy::backdrop { background: rgb(6 11 23 / 70%); }
 #imagePreview img { display: block; max-height: 74dvh; margin: 12px auto 0; object-fit: contain; }
 #imageReferences { width: min(94vw, 520px); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 #imageReferences p { margin-top: 12px; color: var(--c-text-muted); }

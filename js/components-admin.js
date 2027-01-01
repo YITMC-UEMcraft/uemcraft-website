@@ -8,6 +8,7 @@
     { label: '作品管理',   page: 'gallery', node: 'works', group: '内容管理', create: '新建作品' },
     { label: '文档管理',   page: 'docs', node: 'docs', group: '内容管理', create: '新建文档' },
     { label: '图片管理',   page: 'images', node: 'images', group: '内容管理' },
+    { label: 'ZIP 文件',   page: 'archives', node: 'archives', group: '内容管理' },
     { label: '留言墙管理', page: 'wall', node: 'wall', group: '社区运营' },
     { label: '捐赠管理',   page: 'donations', node: 'donations', group: '社区运营', create: '记录捐赠' },
     { label: '跑酷排行',   page: 'parkour', node: 'parkour', group: '社区运营' },
@@ -27,7 +28,7 @@
   // 延用原后台的方块字标。颜色按模块绑定，分组或权限变化时不会错位。
   var blocks = {
     dashboard: '盘', stats: '数', timeline: '历', news: '新', events: '活', works: '作', docs: '文',
-    servers: '服', pcl: 'P', images: '图', donations: '捐', parkour: '跑', wall: '墙', users: '权'
+    servers: '服', pcl: 'P', images: '图', archives: '包', donations: '捐', parkour: '跑', wall: '墙', users: '权'
   };
   var paths = {
     logout: 'M10 3H5q-2 0-2 2v14q0 2 2 2h5m6-14 5 5-5 5m5-5H9',

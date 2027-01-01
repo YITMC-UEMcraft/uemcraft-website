@@ -83,7 +83,7 @@
         container.append(field, imagePicker(field));
       });
     }
-    if (page.node === 'works') initGallery();
+    if (page.node === 'works') initGallery(user);
     if (byId('categoryList')) loadCategories();
     initMarkdown();
 
@@ -319,7 +319,7 @@
     else showMessage(result.error || '保存失败，请重试。', 'error');
   }
 
-  function initGallery() {
+  function initGallery(user) {
     function addRow(isLink, name, url) {
       var list = byId(isLink ? 'downloadLinksList' : 'galleryImagesList');
       var addBtn = byId(isLink ? 'addDownloadLink' : 'addGalleryImage');
@@ -354,6 +354,42 @@
     (original.download_links || []).forEach(function (link) { addRow(true, link.name, link.url); });
     byId('addGalleryImage').addEventListener('click', function () { addRow(false, '', '').focus(); onChange(); });
     byId('addDownloadLink').addEventListener('click', function () { addRow(true, '', '').focus(); onChange(); });
+
+    var picker = byId('archivePicker');
+    if (!picker || !Auth.can(user, 'archives') || !window.HTMLDialogElement) return;
+    var choose = byId('chooseArchive');
+    var choices = picker.querySelector('.dynamic-list');
+    var hint = picker.querySelector('p');
+    var request = 0;
+    choose.hidden = false;
+    picker.querySelector('button').addEventListener('click', function () { picker.close(); });
+    choose.addEventListener('click', async function () {
+      var sequence = ++request;
+      choices.replaceChildren();
+      hint.textContent = '正在加载…';
+      picker.showModal();
+      try {
+        var result = await Auth.api('/api/archives.php?action=list');
+        if (sequence !== request || !picker.open) return;
+        if (!result.success) throw new Error(result.error);
+        hint.textContent = result.data.length ? '选择文件后可修改下载名称。' : '暂无文件，请先上传 ZIP 后重新打开。';
+        result.data.forEach(function (file) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'btn btn-ghost btn-sm';
+          button.textContent = file.name + ' · ' + new Date(file.created_at * 1000).toLocaleString('zh-CN') + ' · ' + file.sha1.slice(0, 8);
+          button.title = file.url;
+          button.addEventListener('click', function () {
+            picker.close();
+            addRow(true, file.name.replace(/\.zip$/i, ''), file.url).focus();
+            onChange();
+          });
+          choices.appendChild(button);
+        });
+      } catch (e) {
+        if (sequence === request) hint.textContent = e.message || '加载失败，请重新打开。';
+      }
+    });
   }
 
   // 按需载入图库，选图不会上传文件或更改原图。

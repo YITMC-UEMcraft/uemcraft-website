@@ -126,6 +126,12 @@ html:has(.edit-picker[open]) { overflow: hidden; }
 .edit-picker-filters { margin: 16px 0 8px; }
 .edit-picker-filters select { width: auto; }
 .edit-picker-filters input { flex: 1; min-width: 0; }
+#archivePicker .dynamic-list button {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .edit-picker p { font-size: var(--fs-sm); color: var(--c-text-muted); margin: 8px 0; }
 .edit-picker-grid {
   display: grid;

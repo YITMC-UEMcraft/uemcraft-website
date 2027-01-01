@@ -15,11 +15,11 @@
   <link rel="stylesheet" href="/css/pages.css?v=4eb0cd5">
   <link rel="stylesheet" href="css/shell.css?v=4eb0cd5">
   <link rel="stylesheet" href="css/admin.css?v=4eb0cd5">
-  <link rel="stylesheet" href="css/edit.css?v=4eb0cd5">
+  <link rel="stylesheet" href="css/edit.css?v=246c759">
 </head>
 <body class="admin-app admin-gated">
 <noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
-<script src="/js/components-admin.js?v=4eb0cd5"></script>
+<script src="/js/components-admin.js?v=246c759"></script>
 
 <a href="#main" class="skip-link">跳转到主内容</a>
 
@@ -126,6 +126,7 @@
             <label for="addDownloadLink">下载链接</label>
             <div id="downloadLinksList" class="dynamic-list"></div>
             <button type="button" class="btn btn-ghost btn-sm" id="addDownloadLink">+ 添加链接</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="chooseArchive" hidden>从 ZIP 文件选择</button>
             <small class="form-help">添加下载按钮，每个链接需要填写名称和 URL</small>
           </div>
         </div>
@@ -140,11 +141,20 @@
   </div>
 </section>
 
+  <dialog id="archivePicker" class="edit-picker" aria-labelledby="archivePickerTitle">
+    <header>
+      <strong id="archivePickerTitle">选择 ZIP 文件</strong>
+      <a href="archives.html" target="_blank" rel="noopener">管理文件</a>
+      <button type="button" class="btn btn-sm btn-ghost">关闭</button>
+    </header>
+    <p role="status"></p>
+    <div class="dynamic-list"></div>
+  </dialog>
 </main>
 
 <script defer src="/js/utils.js?v=4eb0cd5"></script>
 <script defer src="/js/admin-auth.js?v=4eb0cd5"></script>
 <script defer src="/js/marked.umd.js?v=4eb0cd5"></script>
-<script defer src="/js/admin-edit.js?v=4eb0cd5"></script>
+<script defer src="/js/admin-edit.js?v=246c759"></script>
 </body>
 </html>
