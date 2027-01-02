@@ -521,13 +521,33 @@
     var renderer = new window.marked.Renderer();
     renderer.html = function (token) { return Auth.escapeHtml(token.text); };
     renderer.link = function (token) { return '<a>' + this.parser.parseInline(token.tokens) + '</a>'; };
+    // 沙箱没有父页面的字体上下文。作品与活动首次预览时内嵌本站字体，保留原有隔离。
+    var pixelPreview = page.node === 'works' || page.node === 'events';
+    var fontFace = '';
+    async function loadPreviewFont() {
+      if (!pixelPreview || fontFace) return;
+      var response = await fetch('/assets/fonts/minecraft-ae.woff2', {
+        cache: 'force-cache', signal: AbortSignal.timeout(3000)
+      });
+      if (!response.ok) return;
+      var blob = await response.blob();
+      var url = await new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(reader.result); };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      fontFace = '@font-face{font-family:"Minecraft AE";src:url("' + url + '") format("woff2");unicode-range:U+0000-00B6,U+00B8-10FFFF}';
+    }
     function previewDocument() {
       var html = window.marked.parse(editor.value, { renderer: renderer });
       var style = getComputedStyle(editor);
+      var font = style.getPropertyValue(pixelPreview ? '--font-body' : '--font-docs');
       return '<!doctype html><html lang="zh-CN"><head>' +
-        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src https: http:; base-uri \'none\'; form-action \'none\'">' +
-        '<meta name="referrer" content="no-referrer"><style>' +
-        'body{margin:16px;font:15px/1.75 system-ui,sans-serif;overflow-wrap:anywhere;color:' + style.getPropertyValue('--c-text') + ';background:' + style.getPropertyValue('--c-surface') + '}' +
+        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; font-src data:; img-src https: http:; base-uri \'none\'; form-action \'none\'">' +
+        '<meta name="referrer" content="no-referrer"><style>' + fontFace +
+        'body{margin:16px;font:15px/1.75 ' + font + ';overflow-wrap:anywhere;color:' + style.getPropertyValue('--c-text') + ';background:' + style.getPropertyValue('--c-surface') + '}' +
+        (pixelPreview ? 'pre,code,kbd,samp{font-family:inherit}' : '') +
         'a{color:' + style.getPropertyValue('--c-primary') + ';text-decoration:underline}img{max-width:100%}pre{overflow:auto;padding:12px}' +
         'pre,code{background:color-mix(in srgb,currentColor 7%,transparent)}' +
         'blockquote{margin:0;padding-left:1em;border-left:3px solid GrayText}' +
@@ -546,9 +566,14 @@
     new MutationObserver(function () {
       if (!preview.hidden) preview.srcdoc = previewDocument();
     }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
-    toggle.addEventListener('click', function () {
+    toggle.addEventListener('click', async function () {
       var opening = preview.hidden;
       var source;
+      if (opening && pixelPreview && !fontFace) {
+        toggle.disabled = true;
+        try { await loadPreviewFont(); } catch (e) { /* 字体不可用时仍可预览。 */ }
+        toggle.disabled = false;
+      }
       try {
         if (opening) source = previewDocument();
       } catch (error) {

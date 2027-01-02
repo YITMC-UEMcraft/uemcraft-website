@@ -13,7 +13,8 @@
        .lightbox-prev/.lightbox-next   可选，上下张
        .lightbox-body
          .lightbox-img           必需，被缩放的图片
-         .lightbox-caption       可选，列表页的标题/描述/下载面板
+         .lightbox-caption       可选，列表页的标题和描述
+         .lightbox-download      可选，列表页的下载按钮
 
    enhance() 会创建 .lightbox-stage 包住图片作为裁剪视口，
    并把缩放控件（含当前倍数读数）插入 .lightbox。

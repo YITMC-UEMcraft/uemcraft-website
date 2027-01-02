@@ -53,7 +53,8 @@
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0000-024F, U+0259, U+1E00-1EFF, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  /* AE 的间隔号字形有误，单独交给后备字体。 */
+  unicode-range: U+0000-00B6, U+00B8-024F, U+0259, U+1E00-1EFF, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 /* CJK 字符（中文） — 加大字号 + 拉宽字距 */
 @font-face {

@@ -126,21 +126,14 @@
 
   /* ---- 渲染 ---- */
   function renderDetail(item) {
-    var titleEl = document.getElementById('detailTitle');
-    var subEl = document.getElementById('detailSub');
-    var crumbEl = document.getElementById('detailCrumb');
     var bodyEl = document.getElementById('detailBody');
-    var downloadsEl = document.getElementById('detailDownloads');
     var downloadBtnsEl = document.getElementById('downloadButtons');
-
-    // 标题 & 面包屑
     document.title = item.title + ' — 作品详情 — UEMCraft';
-    if (titleEl) titleEl.textContent = item.title;
-    if (subEl) subEl.textContent = item.category || '作品详情';
-    if (crumbEl) crumbEl.textContent = item.title;
-
+    document.getElementById('detailTitle').textContent = item.title;
+    document.getElementById('sidebarCategory').textContent = item.category || '';
+    document.getElementById('sidebarAuthor').textContent = item.author ? '作者　' + item.author : '';
+    document.getElementById('detailSub').textContent = item.markdown ? (item.description || '') : '';
     renderAlbum(item);
-    document.querySelector('.detail-sidebar').hidden = false;
 
     // Markdown 描述
     if (bodyEl) {
@@ -156,29 +149,12 @@
           bodyEl.innerHTML = '<p>' + escapeHtml(md) + '</p>';
         }
       } else {
-        bodyEl.innerHTML = '<p style="color:var(--c-text-muted);">暂无描述。</p>';
+        bodyEl.hidden = true;
       }
     }
-
-    // 侧栏头部：标题 + 分类 + 作者
-    var sidebarTitle = document.getElementById('sidebarTitle');
-    var sidebarAuthor = document.getElementById('sidebarAuthor');
-    var sidebarCategory = document.getElementById('sidebarCategory');
-    if (sidebarTitle) sidebarTitle.textContent = item.title;
-    if (sidebarCategory) {
-      if (item.category) {
-        sidebarCategory.textContent = item.category;
-        sidebarCategory.style.display = '';
-      } else {
-        sidebarCategory.style.display = 'none';
-      }
-    }
-    if (sidebarAuthor) sidebarAuthor.textContent = item.author ? 'by ' + item.author : '';
 
     // 下载链接
-    var actionsEl = document.querySelector('.detail-sidebar-actions');
-    if (item.download_links && item.download_links.length > 0 && downloadsEl && downloadBtnsEl) {
-      downloadBtnsEl.innerHTML = '';
+    if (Array.isArray(item.download_links)) {
       item.download_links.forEach(function (link) {
         var a = document.createElement('a');
         if (!link || !link.url) return;
@@ -187,26 +163,13 @@
         a.className = 'btn btn-primary detail-download-btn';
         a.target = '_blank';
         a.rel = 'noopener';
-        a.textContent = link.name || '下载';
+        var label = document.createElement('span');
+        label.textContent = link.name || '下载';
+        a.appendChild(label);
         downloadBtnsEl.appendChild(a);
       });
     }
-    if (downloadBtnsEl.childElementCount) {
-      downloadsEl.style.display = '';
-    } else if (actionsEl) {
-      actionsEl.classList.add('no-downloads');
-    }
-
-    // 简短描述（侧栏）
-    var descCard = document.getElementById('detailDescCard');
-    var descText = document.getElementById('detailDescText');
-    if (descCard && descText) {
-      var shortDesc = item.description || '';
-      if (shortDesc && item.markdown) {
-        descText.textContent = shortDesc;
-        descCard.style.display = '';
-      }
-    }
+    document.getElementById('detailDownloads').hidden = !downloadBtnsEl.childElementCount;
   }
 
   function renderError(msg, failed) {
@@ -214,11 +177,8 @@
     document.title = title + ' — UEMCraft';
     document.getElementById('detailTitle').textContent = title;
     document.getElementById('detailSub').textContent = msg || '你访问的作品可能已被移动或删除。';
-    document.getElementById('detailCrumb').textContent = title;
     document.getElementById('detailAlbum').hidden = true;
-    document.querySelector('.detail-sidebar').hidden = true;
-    document.querySelector('.detail-main').hidden = true;
-    document.querySelector('.detail-layout').classList.add('is-error');
+    document.getElementById('detailBody').hidden = true;
   }
 
   /* ---- 初始化 ---- */
@@ -226,7 +186,9 @@
     var params = new URLSearchParams(window.location.search);
     var id = params.get('id');
     if (params.get('category')) {
-      document.getElementById('detailBackBtn').href = '/gallery/?category=' + encodeURIComponent(params.get('category'));
+      var galleryUrl = '/gallery/?category=' + encodeURIComponent(params.get('category'));
+      document.getElementById('detailGalleryLink').href = galleryUrl;
+      document.getElementById('detailBackBtn').href = galleryUrl;
     }
 
     if (!id) {

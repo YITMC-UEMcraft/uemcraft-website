@@ -57,9 +57,10 @@
     var info = document.getElementById('mapInfo');
     if (info && map) {
       document.getElementById('mapInfoName').textContent = map.display_name;
-      var stats = '<span>记录 <strong>' + (map.record_count || 0) + '</strong></span><span>玩家 <strong>' + (map.player_count || 0) + '</strong></span>';
-      if (map.best_time_ms) stats += '<span>最佳 <strong>' + formatMs(map.best_time_ms) + '</strong></span>';
-      if (map.close_at) stats += '<span>已封榜</span>';
+      document.getElementById('mapClosed').hidden = !map.close_at;
+      var stats = '<div><dt>通关记录</dt><dd>' + Number(map.record_count || 0) + '</dd></div>' +
+        '<div><dt>玩家人数</dt><dd>' + Number(map.player_count || 0) + '</dd></div>';
+      if (map.best_time_ms != null) stats += '<div><dt>最快成绩</dt><dd class="parkour-time">' + formatMs(map.best_time_ms) + '</dd></div>';
       document.getElementById('mapInfoStats').innerHTML = stats;
       info.style.display = '';
     }
@@ -120,13 +121,14 @@
         json.data.forEach(function (r) {
           // 排行榜统一进入跑酷玩家详情页；个人主页入口放在详情页的「访问主页」按钮
           var medal = r.rank === 1 ? 'gold_medal' : (r.rank === 2 ? 'silver_medal' : (r.rank === 3 ? 'bronze_medal' : ''));
-          html += '<tr>';
-          html += '<td class="rank-cell">' + (medal ? '<img class="parkour-medal" src="/assets/svg/' + medal + '.svg" alt="">' : '') + r.rank + '</td>';
+          html += '<tr' + (medal ? ' class="rank-' + r.rank + '"' : '') + '>';
+          html += '<td class="rank-cell">' + (medal ? '<img class="parkour-medal" src="/assets/svg/' + medal + '.svg" alt="第 ' + r.rank + ' 名">' : r.rank) + '</td>';
           html += '<td><a class="parkour-player-link" href="player.html?uuid=' + encodeURIComponent(r.player_uuid) + '">';
           html += '<img class="parkour-avatar" loading="lazy" src="' + escapeHtml(r.avatar_url).replace(/"/g, '&quot;') + '" alt="">';
           html += '<span>' + escapeHtml(r.player_name) + '</span>';
           html += '</a></td>';
-          html += '<td class="parkour-time">' + formatMs(r.time_ms) + '</td>';
+          var time = formatMs(r.time_ms).split('.');
+          html += '<td class="parkour-time">' + time[0] + '<span>.' + time[1] + '</span></td>';
           html += '<td data-label="死亡">' + r.deaths + '</td>';
           html += '<td>' + formatTs(r.achieved_at) + '</td>';
           html += '</tr>';

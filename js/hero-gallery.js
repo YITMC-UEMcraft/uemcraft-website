@@ -1,10 +1,10 @@
 /* ============================================================
    hero-gallery.js — 首页背景画廊（左右滑动 + 无缝循环 + 视差滚动）
-   slide 的 img 若 src 为空会被忽略；至少两张有效图才会启用。
+   单张只展示背景，至少两张才启用轮播。
    首尾各克隆一张，实现「最后一张向右滑能无缝回到第一张」。
    ============================================================ */
 
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', async function () {
   var gallery = document.getElementById('heroGallery');
   if (!gallery) return;
 
@@ -12,17 +12,47 @@ document.addEventListener('DOMContentLoaded', function () {
   var track = gallery.querySelector('.hero-gallery-track');
   var dotsWrap = document.getElementById('heroGalleryDots');
 
-  // 只保留填了 src 的 slide
-  var allSlides = Array.prototype.slice.call(track.querySelectorAll('.hero-slide'));
-  var slides = allSlides.filter(function (s) {
-    var img = s.querySelector('img');
-    return img && img.getAttribute('src') && img.getAttribute('src').trim() !== '';
-  });
-  allSlides.forEach(function (s) {
-    var img = s.querySelector('img');
-    if (!img || !img.getAttribute('src') || img.getAttribute('src').trim() === '') {
-      s.parentNode.removeChild(s);
+  var defaults = [1, 2, 3, 4].map(function (n) { return '/assets/img/bg-' + n + '.jpg'; });
+  var images = defaults;
+  var controller = new AbortController();
+  var timeout = setTimeout(function () { controller.abort(); }, 4000);
+  try {
+    var res = await fetch('/api/stats.php?action=hero', { signal: controller.signal });
+    var json = await res.json();
+    if (res.ok && json.success && Array.isArray(json.data) && json.data.length &&
+        json.data.every(function (url) { return typeof url === 'string' && url.startsWith('/assets/img/'); })) {
+      images = json.data;
     }
+  } catch (e) {
+    // 静态预览或请求失败时仍能浏览内置图片。
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  // 捕获阶段也处理克隆页的图片错误，防止切换时短暂出现空白。
+  track.addEventListener('error', function (e) {
+    var img = e.target;
+    if (img.tagName === 'IMG' && img.getAttribute('src') !== defaults[0]) img.src = defaults[0];
+  }, true);
+  var initialIdx = 0;
+  // 内置轮播保留每次会话随机开场，自定义轮播从管理员指定的第一张开始。
+  if (images.join() === defaults.join()) {
+    var indexKey = 'uemcraft-hero-index';
+    var saved = parseInt(sessionStorage.getItem(indexKey), 10);
+    initialIdx = (saved >= 0 && saved < images.length) ? saved : Math.floor(Math.random() * images.length);
+    sessionStorage.setItem(indexKey, String(initialIdx));
+  }
+  var slides = images.map(function (url, index) {
+    var slide = document.createElement('div');
+    slide.className = 'hero-slide';
+    var img = new Image();
+    img.alt = '';
+    img.fetchPriority = index === initialIdx ? 'high' : 'low';
+    if (Math.abs(index - initialIdx) > 1) img.loading = 'lazy';
+    img.src = url;
+    slide.appendChild(img);
+    track.appendChild(slide);
+    return slide;
   });
 
   if (slides.length < 2) {
@@ -35,18 +65,9 @@ document.addEventListener('DOMContentLoaded', function () {
   track.appendChild(slides[0].cloneNode(true));
 
   var count = slides.length; // 真实张数；DOM 索引 1..count 为真实 slide
-  var current = 1;           // 当前 DOM 索引
+  var current = initialIdx + 1;
   var AUTO_MS = 5000;
   var timer = null;
-
-  // 初次载入随机选一张，本次会话内刷新保持不变
-  var INDEX_KEY = 'uemcraft-hero-index';
-  var saved = parseInt(sessionStorage.getItem(INDEX_KEY), 10);
-  var initialIdx = (saved >= 0 && saved < count) ? saved : Math.floor(Math.random() * count);
-  if (!(saved >= 0 && saved < count)) {
-    sessionStorage.setItem(INDEX_KEY, String(initialIdx));
-  }
-  current = initialIdx + 1;
 
   // 指示点
   for (var i = 0; i < count; i++) {

@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/pages.css?v=4eb0cd5">
   <link rel="stylesheet" href="css/shell.css?v=4eb0cd5">
   <link rel="stylesheet" href="css/admin.css?v=4eb0cd5">
-  <link rel="stylesheet" href="css/operations.css?v=4eb0cd5">
+  <link rel="stylesheet" href="css/operations.css?v=072e80f">
 </head>
 <body class="admin-app admin-gated">
 <noscript><p class="wall-loading">管理后台需要 JavaScript，请启用后重新加载。<a href="/">返回网站</a></p></noscript>
@@ -27,7 +27,7 @@
 
 <div class="admin-page-header">
   <h1>首页数据</h1>
-  <p class="hero-sub">编辑首页展示的社团统计数据</p>
+  <p class="hero-sub">管理首页背景轮播和社团统计数据</p>
   <nav class="breadcrumb" aria-label="面包屑">
     <a href="/index.html">首页</a> <span>/</span> <a href="index.html">管理后台</a> <span>/</span> <span>首页数据</span>
   </nav>
@@ -36,8 +36,40 @@
 <section class="section">
   <div class="container">
 
+    <section id="heroEditor" aria-labelledby="heroHeading">
+      <div class="admin-toolbar entry-toolbar">
+        <h2 id="heroHeading">首页轮播图</h2>
+        <a class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener">查看首页 ↗</a>
+      </div>
+      <p class="text-muted">单张静态展示，多张每 5 秒切换。默认图随机开场，自定义轮播从第一张开始。移除后原图仍保留在图库中。</p>
+      <fieldset id="heroControls" disabled>
+        <ol id="heroSlides" class="hero-grid"></ol>
+        <p class="text-muted" id="heroUploadHint">建议上传横版截图，支持 JPG、PNG、WebP 和 GIF，单张最大 10 MB。</p>
+        <div class="entry-actions">
+          <button type="button" id="heroUpload" class="btn btn-outline btn-sm" hidden>上传并添加</button>
+          <input type="file" id="heroFiles" accept=".jpg,.jpeg,.png,.webp,.gif" multiple hidden>
+          <button type="button" id="heroPick" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="heroLibrary">从图库添加</button>
+          <button type="button" id="heroReset" class="btn btn-ghost btn-sm">恢复默认图</button>
+          <span id="heroCount" class="text-muted"></span>
+        </div>
+        <div id="heroLibrary" hidden>
+          <div class="entry-actions">
+            <strong>可选图片</strong>
+            <a href="images.html?folder=hero" target="_blank" rel="noopener" id="heroManage" hidden>管理图库 ↗</a>
+          </div>
+          <div class="hero-grid" id="heroChoices"></div>
+        </div>
+        <div class="entry-actions hero-savebar">
+          <button type="button" id="heroSave" class="btn btn-primary" disabled>保存轮播</button>
+          <button type="button" id="heroUndo" class="btn btn-ghost" disabled>撤销更改</button>
+          <span id="heroHint" class="text-muted"></span>
+        </div>
+      </fieldset>
+      <div id="heroMessage" class="wall-form-message" role="status">正在加载轮播图…</div>
+    </section>
+
     <div class="admin-toolbar entry-toolbar">
-      <span class="text-muted">共 <strong id="statTotal">—</strong> 条</span>
+      <h2 id="statHeadingTitle">社团统计 <span class="text-muted">共 <strong id="statTotal">—</strong> 条</span></h2>
       <button type="button" class="btn btn-primary btn-sm" id="addStatBtn">+ 新增数据</button>
     </div>
 
@@ -72,5 +104,6 @@
 <script defer src="/js/utils.js?v=4eb0cd5"></script>
 <script defer src="/js/admin-auth.js?v=4eb0cd5"></script>
 <script defer src="/js/admin-entries.js?v=4eb0cd5"></script>
+<script defer src="/js/admin-hero.js?v=072e80f"></script>
 </body>
 </html>

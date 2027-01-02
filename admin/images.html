@@ -41,12 +41,13 @@
       <button class="admin-tab is-active" data-folder="news">新闻与活动</button>
       <button class="admin-tab" data-folder="gallery">作品展示</button>
       <button class="admin-tab" data-folder="docs">文档</button>
+      <button class="admin-tab" data-folder="hero">首页轮播</button>
     </div>
 
     <button type="button" class="admin-upload-zone" id="uploadZone">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 15v4q0 2 2 2h14q2 0 2-2v-4M12 15V3m-5 5 5-5 5 5"/></svg>
       <span>拖拽图片到此处，或<span class="admin-upload-link">选择文件</span></span>
-      <small class="text-muted">JPG、PNG、GIF、WebP、SVG、ICO，单张最大 10&nbsp;MB</small>
+      <small class="text-muted">JPG、PNG、GIF、WebP<span id="extraFormats">、SVG、ICO</span>，单张最大 10&nbsp;MB</small>
     </button>
     <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.gif,.webp,.svg,.ico" multiple hidden>
     <div class="upload-queue" id="uploadQueue" hidden>
@@ -105,6 +106,6 @@
 
 <script defer src="/js/utils.js?v=4eb0cd5"></script>
 <script defer src="/js/admin-auth.js?v=4eb0cd5"></script>
-<script defer src="/js/admin-list.js?v=4eb0cd5"></script>
+<script defer src="/js/admin-list.js?v=072e80f"></script>
 </body>
 </html>

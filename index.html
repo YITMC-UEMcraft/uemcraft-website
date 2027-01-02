@@ -8,6 +8,7 @@
   <meta name="color-scheme" content="light dark">
   <title>UEMCraft — 应急管理大学 Minecraft 同好会</title>
   <link rel="icon" href="favicon.ico" type="images/x-icon">
+  <link rel="preload" href="/api/stats.php?action=hero" as="fetch" crossorigin="anonymous">
   <script>
     (function(){
       var t = localStorage.getItem('uemcraft-theme');
@@ -53,15 +54,10 @@
 
 <!-- Hero -->
 <section class="hero-index">
-  <!-- 背景画廊：可左右滑动切换背景图。在下方 slide 的 src 填入图片路径；不需要的整行删除 -->
+  <!-- 轮播顺序由后台「首页数据」管理，接口不可用时显示内置校园图。 -->
   <div class="hero-gallery" id="heroGallery" aria-hidden="true">
     <div class="hero-gallery-parallax" id="heroParallax">
-      <div class="hero-gallery-track">
-        <div class="hero-slide"><img src="/assets/img/bg-1.jpg" alt=""></div>
-        <div class="hero-slide"><img src="/assets/img/bg-2.jpg" alt=""></div>
-        <div class="hero-slide"><img src="/assets/img/bg-3.jpg" alt=""></div>
-        <div class="hero-slide"><img src="/assets/img/bg-4.jpg" alt=""></div>
-      </div>
+      <div class="hero-gallery-track"></div>
     </div>
   </div>
   <div class="container hero-index-content">
@@ -238,6 +234,6 @@
 <script defer src="/js/reveal.js?v=4eb0cd5"></script>
 <script defer src="/js/site-stats.js?v=4eb0cd5"></script>
 <script defer src="/js/server.js?v=4eb0cd5"></script>
-<script defer src="/js/hero-gallery.js?v=4eb0cd5"></script>
+<script defer src="/js/hero-gallery.js?v=072e80f"></script>
 </body>
 </html>

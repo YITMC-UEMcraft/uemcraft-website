@@ -14,6 +14,25 @@
   gap: var(--space-sm);
 }
 
+/* 首页背景轮播 */
+#heroEditor { scroll-margin-top: 5rem; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 2px solid var(--c-border); }
+#heroUploadHint { font-size: var(--fs-sm); }
+#heroHeading, #statHeadingTitle { font-size: var(--fs-h3); }
+#heroControls { min-width: 0; border: 0; }
+.hero-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin-block: 1rem; }
+.hero-grid > * { position: relative; min-width: 0; background: var(--c-surface); border: 2px solid var(--c-border); }
+.hero-grid img { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+.hero-grid b { position: absolute; top: .4rem; left: .4rem; background: #111c; color: white; padding: 0 .5rem; }
+.hero-grid .entry-actions { padding: .5rem; gap: .35rem; }
+.hero-grid .btn { flex: 1; padding-inline: .35rem; }
+#heroLibrary { margin-top: 1rem; padding: 1rem; background: var(--c-bg-2); }
+#heroLibrary a { color: var(--c-primary); font-size: var(--fs-sm); }
+#heroChoices { margin-bottom: 0; }
+#heroChoices button { cursor: pointer; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+#heroChoices button:hover { border-color: var(--c-primary); }
+#heroChoices img { margin-bottom: .4rem; }
+.hero-savebar { margin-top: 1.25rem; }
+
 /* 统计条、时间轴和排行榜 */
 .entry-toolbar { flex-direction: row; align-items: center; }
 .entry-list { gap: .65rem; }

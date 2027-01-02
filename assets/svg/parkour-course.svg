@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 144 48" shape-rendering="crispEdges">
+  <defs>
+    <g id="block">
+      <path fill="#75503d" d="M0 0h16v16H0z"/>
+      <path fill="#976749" d="M0 4h14v9H0z"/>
+      <path fill="#b78059" d="M2 7h3v2H2zM8 10h2v3H8zM11 6h3v2h-3zM3 13h2v2H3z"/>
+      <path fill="#604738" d="M0 10h3v2H0zM6 6h2v2H6zM12 11h3v3h-3zM6 14h2v2H6z"/>
+      <path fill="#497c32" d="M0 0h16v5h-3v1h-2V4H8v2H5v1H3V5H0z"/>
+      <path fill="#7eb94c" d="M0 0h14v3h-4v1H6V3H4v2H2V3H0z"/>
+      <path fill="#aadc6e" d="M0 0h16v1H0zM6 1h3v1H6zM1 1h2v1H1z"/>
+    </g>
+    <path id="cloud" fill="#94b5de" d="M0 6h5V3h6V0h10v3h4v2h6v4H0z"/>
+  </defs>
+  <g opacity=".35">
+    <use xlink:href="#cloud" x="5" y="18"/>
+    <use xlink:href="#cloud" x="63" y="3"/>
+    <path fill="#94b5de" d="M35 13h9v2h-9zM49 13h5v2h-5zM0 29h11v2H0zM85 14h14v2H85z"/>
+  </g>
+  <use xlink:href="#block" x="20" y="40"/>
+  <use xlink:href="#block" x="53" y="32"/>
+  <use xlink:href="#block" x="85" y="26"/>
+  <use xlink:href="#block" x="119" y="19"/>
+  <use xlink:href="#block" x="119" y="35"/>
+  <path fill="#705543" d="M125 3h2v16h-2z"/>
+  <path fill="#f7c545" d="M124 1h4v3h-4z"/>
+  <path fill="#ef5647" d="M127 4h9v2h7v7h-8v-2h-8z"/>
+  <path fill="#b6353c" d="M135 6h2v5h-2zM137 11h6v2h-6z"/>
+  <path fill="#ff8b62" d="M127 4h8v2h-8z"/>
+  <path fill="#e9ac26" d="M40 33h2v2h-2zM44 30h2v2h-2zM49 29h2v2h-2zM72 26h2v2h-2zM76 23h2v2h-2zM81 22h2v2h-2zM104 20h2v2h-2zM108 17h2v2h-2zM113 16h2v2h-2z"/>
+</svg>

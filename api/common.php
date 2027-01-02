@@ -534,10 +534,14 @@ function createUserTables($db, $driver) {
 }
 
 /**
- * 首页/关于页可管理内容：社团数据（Hero 统计）与 发展历程时间轴。
+ * 首页/关于页可管理内容：轮播图、社团数据与发展历程时间轴。
  * 与 createUserTables 一样，建表与迁移共用这一份幂等 DDL。
  */
 function createHomepageTables($db, $driver) {
+    $db->exec("CREATE TABLE IF NOT EXISTS site_hero_images (
+        sort_order INTEGER PRIMARY KEY,
+        image VARCHAR(500) NOT NULL
+    )" . ($driver === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : ''));
     if ($driver === 'mysql') {
         $db->exec("CREATE TABLE IF NOT EXISTS site_stats (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -3,8 +3,8 @@
  * images.php — UEMCraft 图片管理 API
  * ------------------------------------
  * 管理接口（需管理员会话，权限节点：images）：
- *   GET  ?action=list&folder=news|gallery|docs           （列出指定目录下所有图片）
- *   POST ?action=upload&folder=news|gallery|docs          （上传图片，自动重命名为 yy-mm-dd-title 格式）
+ *   GET  ?action=list&folder=news|gallery|docs|hero       （列出指定目录下所有图片）
+ *   POST ?action=upload&folder=news|gallery|docs|hero     （上传图片，自动重命名为 yy-mm-dd-title 格式）
  *   POST ?action=delete                                   （删除图片，需通过引用检查）
  *   POST ?action=rename                                   （重命名图片，需通过引用检查）
  */
@@ -15,7 +15,7 @@ $ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico'];
 $MAX_SIZE    = 10 * 1024 * 1024; // 10MB
 
 // 允许的图片子目录
-$ALLOWED_FOLDERS = ['news', 'gallery', 'docs'];
+$ALLOWED_FOLDERS = ['news', 'gallery', 'docs', 'hero'];
 $BASE_IMG_DIR = realpath(__DIR__ . '/../assets/img');
 
 $action = $_GET['action'] ?? '';
@@ -53,7 +53,7 @@ function resolveImageFile($dir, $name) {
     return $path;
 }
 
-// 封面、正文、作品相册和 PCL 配置都可能引用图片。INSTR 按字面量查找，文件名中的 _ 和 % 不作通配符。
+// 首页轮播、封面、正文、作品相册和 PCL 配置都可能引用图片。INSTR 按字面量查找，文件名中的 _ 和 % 不作通配符。
 function checkImageReferences($db, $imageUrl) {
     $fields = [
         'news'   => ['cover', 'content'],
@@ -64,6 +64,11 @@ function checkImageReferences($db, $imageUrl) {
         'pcl_vars'  => ['var_value'],
     ];
     $refs = [];
+    $stmt = $db->prepare("SELECT sort_order FROM site_hero_images WHERE image = ?");
+    $stmt->execute([$imageUrl]);
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $order) {
+        $refs[] = ['type' => 'stats', 'id' => (int) $order, 'title' => '第 ' . $order . ' 张', 'field' => 'hero'];
+    }
     $encoded = implode('/', array_map('rawurlencode', explode('/', $imageUrl)));
     $paths = array_unique([$imageUrl, $encoded]);
     foreach ($fields as $table => $columns) {
@@ -92,9 +97,9 @@ function ensureImageUnused($db, $user, $imageUrl, $operation) {
     $refs = checkImageReferences($db, $imageUrl);
     if (!$refs) return;
 
-    $types = ['news' => '新闻', 'events' => '活动', 'works' => '作品', 'docs' => '文档', 'pcl' => 'PCL'];
+    $types = ['news' => '新闻', 'events' => '活动', 'works' => '作品', 'docs' => '文档', 'pcl' => 'PCL', 'stats' => '首页数据'];
     $fields = ['cover' => '封面', 'content' => '正文', 'image' => '大图', 'markdown' => '详情', 'gallery_images' => '相册',
-               'rows_json' => '卡片内容', 'buttons_json' => '卡片按钮', 'var_value' => '变量值'];
+               'rows_json' => '卡片内容', 'buttons_json' => '卡片按钮', 'var_value' => '变量值', 'hero' => '轮播图'];
     $permissions = userPermissions($user);
     $descriptions = [];
     $visible = [];
@@ -194,15 +199,19 @@ try {
         }
 
         // 验证 MIME
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
         $allowedMimes = [
             'image/jpeg', 'image/png', 'image/gif',
             'image/webp', 'image/svg+xml', 'image/x-icon',
         ];
         if (!in_array($mime, $allowedMimes, true)) {
             json_response(['success' => false, 'error' => '文件 MIME 类型不合法：' . $mime], 400);
+        }
+        if ($folder === 'hero') {
+            $formats = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif'];
+            if (($formats[$ext] ?? null) !== $mime || !@getimagesize($file['tmp_name'])) {
+                json_response(['success' => false, 'error' => '首页轮播图仅支持 JPG、PNG、WebP 或 GIF 图片'], 400);
+            }
         }
 
         // 生成文件名：yy-mm-dd-title
@@ -289,7 +298,8 @@ try {
         }
 
         // 验证新文件名合法性
-        if (preg_match('/[\/\\\\:*?"<>|]/', $newName) || $newName !== basename($newName)) {
+        if (preg_match('/[\/\\\\:*?"<>|]/', $newName) || $newName !== basename($newName)
+            || ($folder === 'hero' && preg_match('/[#%\x00-\x1f]/', $newName))) {
             json_response(['success' => false, 'error' => '新文件名包含非法字符'], 400);
         }
 

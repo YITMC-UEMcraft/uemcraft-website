@@ -148,6 +148,7 @@
   // ---- Lightbox ----
   var lightbox = document.getElementById('worksLightbox');
   var lbImg = lightbox ? lightbox.querySelector('.lightbox-img') : null;
+  var lbCaption = lightbox ? lightbox.querySelector('.lightbox-caption') : null;
   var lbTitle = lightbox ? lightbox.querySelector('.lightbox-title') : null;
   var lbDesc = lightbox ? lightbox.querySelector('.lightbox-desc') : null;
   var lbDownload = lightbox ? lightbox.querySelector('.lightbox-download') : null;
@@ -160,8 +161,8 @@
     if (!button || !lightbox) return;
     currentIdx = Number(button.dataset.index);
     prevBtn.hidden = nextBtn.hidden = previewWorks.length < 2;
-    updateLightboxContent();
     lightbox.showModal();
+    updateLightboxContent();
   });
 
   gridEl.addEventListener('error', function (e) {
@@ -179,6 +180,7 @@
     }
     if (lbTitle) lbTitle.textContent = item.title;
     if (lbDesc) lbDesc.textContent = item.description || '';
+    if (lbCaption) lbCaption.scrollTop = 0;
     if (lbDownload) {
       lbDownload.style.display = imgSrc ? '' : 'none';
     }

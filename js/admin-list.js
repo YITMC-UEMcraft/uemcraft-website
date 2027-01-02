@@ -347,9 +347,10 @@
       for (const ref of result.refs) {
         const item = window.UEMAdminNav.find(entry => entry.node === ref.type);
         const row = document.createElement('li');
-        if (item?.edit && Number.isSafeInteger(Number(ref.id))) {
+        if (item && (item.edit || ref.field === 'hero') && Number.isSafeInteger(Number(ref.id))) {
           const link = document.createElement('a');
-          link.href = ref.field === 'var_value' ? item.path + '#vars' : item.edit + '?id=' + Number(ref.id);
+          link.href = ref.field === 'hero' ? item.path + '#heroEditor'
+            : ref.field === 'var_value' ? item.path + '#vars' : item.edit + '?id=' + Number(ref.id);
           link.target = '_blank';
           link.rel = 'noopener';
           link.textContent = ref.label || ref.title;
@@ -376,6 +377,8 @@
 
     async function load() {
       select(tabs, 'folder', folder);
+      byId('extraFormats').hidden = folder === 'hero';
+      byId('fileInput').accept = '.jpg,.jpeg,.png,.gif,.webp' + (folder === 'hero' ? '' : ',.svg,.ico');
       images = null;
       const json = await requestList('list&folder=' + folder);
       if (!json) return;
@@ -517,7 +520,7 @@
       if (uploading) return;
       const rejected = [];
       for (const file of selected) {
-        if (!/\.(jpe?g|png|gif|webp|svg|ico)$/i.test(file.name) || !file.size || file.size > 10485760) {
+        if (!picker.accept.split(',').some(ext => file.name.toLowerCase().endsWith(ext)) || !file.size || file.size > 10485760) {
           rejected.push(file.name);
           continue;
         }

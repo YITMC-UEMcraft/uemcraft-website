@@ -2036,141 +2036,132 @@
   text-overflow: ellipsis;
 }
 
-/* ========== Profile page（用户主页 · 名片式） ========== */
-.profile-layout {
-  max-width: 1000px;
-  margin-inline: auto;
+/* ========== 公开主页 ========== */
+.profile-page, .parkour-page {
+  --muted: color-mix(in srgb, var(--c-text-muted) 68%, var(--c-text));
+  padding-bottom: var(--space-2xl);
+  background: linear-gradient(transparent, var(--c-bg) 25rem), var(--pixel-grid);
 }
-/* 单一大卡片：hero 横幅 + 内部分节，消除割裂的小盒子 */
+.profile-page .container { max-width: 1100px; }
+.profile-page .breadcrumb, .parkour-page .breadcrumb {
+  margin: 0;
+  padding-block: var(--space-lg);
+  justify-content: flex-start;
+  color: var(--muted);
+}
 .profile-card {
+  --inset: clamp(1rem, 3.5vw, 2.5rem);
   background: var(--c-surface);
   border: 2px solid var(--c-border);
-  border-left: 3px solid var(--c-primary);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard-sm);
-  overflow: hidden;
+  box-shadow: var(--shadow-hard);
 }
-.profile-body { display: block; }
-.profile-body.has-skin {
-  display: grid;
-  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+.profile-cover {
+  height: clamp(145px, 17vw, 210px);
+  background: var(--c-bg-2) url('/assets/img/bg-3.jpg') center 58% / cover;
+  border-bottom: 4px solid var(--c-primary);
 }
-.profile-body.has-skin .profile-skin {
-  border-right: 2px solid var(--c-border);
-}
-.profile-info { min-width: 0; }
 .profile-hero {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
   align-items: center;
   gap: var(--space-lg);
-  background: var(--c-surface-2);
+  padding: 1.25rem var(--inset) 1.5rem;
   border-bottom: 2px solid var(--c-border);
-  padding: var(--space-xl);
 }
 .profile-avatar {
-  width: 96px;
-  height: 96px;
+  align-self: flex-start;
+  flex: none;
+  width: clamp(104px, 12vw, 136px);
+  aspect-ratio: 1;
+  margin-top: -4.5rem;
   image-rendering: pixelated;
+  background: var(--c-bg);
+  border: 6px solid var(--c-surface);
+  box-shadow: var(--shadow-hard);
 }
-.profile-hero-main h2 {
-  margin-bottom: 2px;
-  font-size: var(--fs-h3);
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.profile-player-line {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--c-primary);
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.profile-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: var(--space-sm);
-}
-.profile-joined {
+.profile-hero-main { flex: 1; min-width: 0; }
+.profile-name, .profile-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.profile-name h1 { font-size: clamp(1.65rem, 3vw, 2.25rem); }
+.profile-tags { gap: .4rem; }
+.profile-tags .member-tag {
+  min-width: 0;
   font-size: var(--fs-xs);
-  color: var(--c-text-muted);
-  margin-top: 4px;
+  padding: .15rem .55rem;
+  color: color-mix(in srgb, var(--c-primary) 75%, var(--c-heading));
+  background: color-mix(in srgb, var(--c-primary) 10%, var(--c-surface));
+  border: 0;
 }
-.profile-section {
-  padding: var(--space-lg) var(--space-xl);
+.profile-meta { display: grid; justify-items: end; gap: .5rem; }
+.profile-joined, .profile-player-line { font-size: var(--fs-sm); color: var(--muted); margin: 0; }
+.profile-player-line:not(:empty) { margin-top: .5rem; }
+.profile-info { min-width: 0; padding-inline: var(--inset); }
+.profile-body.has-skin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 38%);
 }
-.profile-section + .profile-section {
-  border-top: 2px solid var(--c-border);
-}
+.profile-section { padding-block: clamp(1.25rem, 2.5vw, 2rem); }
+.profile-info .profile-section + .profile-section { border-top: 1px solid var(--c-border); }
 .profile-section-title {
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  margin: 0 0 var(--space-md);
-  padding-left: .7rem;
-  border-left: 3px solid var(--c-primary);
+  font-size: var(--fs-lg);
+  margin-bottom: var(--space-md);
+  padding-left: .75rem;
+  border-left: 5px solid var(--c-primary);
 }
-.profile-bio {
-  line-height: 1.8;
-  white-space: pre-wrap;
-}
-.profile-bio.is-empty { color: var(--c-text-muted); }
-.profile-links {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-.profile-links li { display: flex; }
+.profile-bio, .profile-contact { line-height: 1.9; white-space: pre-wrap; }
+.profile-bio.is-empty { color: var(--muted); }
+.profile-links { display: flex; flex-wrap: wrap; gap: .75rem; }
 .profile-links a {
   display: inline-flex;
   align-items: center;
-  gap: .5rem;
+  gap: .75rem;
+  min-height: 42px;
   padding: .45rem .9rem;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  background: var(--c-bg);
   border: 2px solid var(--c-border);
-  border-radius: var(--radius);
+  box-shadow: var(--shadow-hard-sm);
   transition: border-color var(--duration), color var(--duration);
 }
-.profile-links a::before {
+.profile-links a::after {
   content: "";
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
+  flex: none;
   background: var(--c-primary);
-  flex-shrink: 0;
+  clip-path: polygon(0 83%, 50% 33%, 17% 33%, 17% 0, 100% 0, 100% 83%, 67% 83%, 67% 50%, 17% 100%);
 }
-.profile-links a:hover {
-  border-color: var(--c-primary);
-  color: var(--c-primary);
+.profile-links a:hover { border-color: var(--c-primary); color: var(--c-primary); }
+.profile-skin {
+  padding-inline: clamp(1rem, 2vw, 1.5rem);
+  border-left: 2px solid var(--c-border);
+  background: var(--c-surface-2);
 }
-.profile-contact {
-  line-height: 1.8;
-  word-break: break-all;
-}
+.profile-skin .form-hint { text-align: center; line-height: 1.6; font-size: var(--fs-xs); color: var(--muted); }
 
-/* ========== Parkour ranking（比赛排行式） ========== */
-.parkour-mapbar { margin-bottom: var(--space-md); }
+/* ========== 跑酷排行榜 ========== */
+.parkour-heading {
+  padding-bottom: 1.75rem;
+  background: url('/assets/svg/parkour-course.svg') no-repeat right bottom / min(47%, 30rem) auto;
+}
+.parkour-heading h1 { font-size: clamp(2rem, 4vw, 2.75rem); margin: 0 0 .5rem; }
+.parkour-heading p { color: var(--muted); }
 .parkour-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: .625rem;
+  padding: 1rem 0 1.5rem;
+  border-top: 2px solid var(--c-border);
 }
+.parkour-chips:empty { display: none; }
 .parkour-chip {
   display: inline-flex;
   align-items: center;
   gap: .5rem;
-  padding: .5rem .95rem;
+  padding: .5rem 1rem;
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--c-text);
   background: var(--c-surface);
   border: 2px solid var(--c-border);
-  border-radius: var(--radius);
   cursor: pointer;
   transition: border-color var(--duration), background var(--duration), color var(--duration);
 }
@@ -2179,44 +2170,61 @@
   background: var(--c-primary);
   border-color: var(--c-primary);
   color: #fff;
+  box-shadow: var(--shadow-hard-sm);
 }
-.parkour-chip-tag {
-  font-size: 10px;
-  padding: 1px 6px;
-  border: 1px solid currentColor;
-  opacity: .85;
-}
+.parkour-chip-tag { font-size: .75rem; padding: 0 5px; border: 1px solid currentColor; }
 .parkour-mapinfo {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-sm) var(--space-lg);
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   background: var(--c-surface);
   border: 2px solid var(--c-border);
-  border-radius: var(--radius);
-  padding: var(--space-md) var(--space-lg);
-  margin-bottom: var(--space-md);
+  border-top: 4px solid var(--c-primary);
+  padding: 1.25rem 1.5rem;
+}
+.parkour-map-title { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.parkour-mapinfo-name { font-size: clamp(1.35rem, 2vw, 1.75rem); }
+.parkour-closed { flex: none; font-size: var(--fs-xs); padding: .1rem .5rem; background: var(--c-bg-2); }
+.parkour-mapinfo-stat { display: flex; gap: clamp(1.5rem, 4vw, 3.5rem); }
+.parkour-mapinfo-stat dt { color: var(--muted); font-size: var(--fs-sm); }
+.parkour-mapinfo-stat dd { font: 700 1.3rem/1.5 var(--font-mono); color: var(--c-heading); }
+.parkour-mapinfo-stat .parkour-time { color: var(--c-primary); }
+.parkour-page .parkour-table-wrap { border: 2px solid var(--c-border); border-top: 0; box-shadow: var(--shadow-hard); }
+.parkour-page .parkour-ranking th {
+  color: var(--muted);
   font-size: var(--fs-sm);
+  background: var(--c-surface-2);
+  padding-block: .85rem;
 }
-.parkour-mapinfo-name { font-size: var(--fs-base); }
-.parkour-mapinfo-stat { color: var(--c-text-muted); }
-.parkour-mapinfo-stat strong {
-  color: var(--c-text);
-  font-family: var(--font-mono);
+.parkour-page .parkour-ranking :is(td,th):first-child { text-align: center; width: 10%; }
+.parkour-page .parkour-ranking :is(td,th):last-child { text-align: right; padding-right: 1.5rem; }
+.parkour-page .parkour-ranking :is(td,th):nth-child(4) { text-align: center; }
+.parkour-page .parkour-ranking td:last-child { color: var(--muted); font-size: var(--fs-sm); }
+.parkour-page .parkour-player-link { display: flex; gap: .875rem; font-weight: 600; }
+.parkour-page .parkour-player-link:hover > span { text-decoration: underline; text-underline-offset: .2em; }
+.parkour-page .parkour-avatar { width: 36px; height: 36px; background: var(--c-bg-2); }
+.parkour-page .rank-cell { color: var(--muted); }
+.parkour-page td.parkour-time { font-family: var(--font-mono); font-size: var(--fs-lg); }
+.parkour-page td.parkour-time span { font-size: .85em; }
+.parkour-medal { width: 28px; margin: auto; image-rendering: pixelated; }
+.rank-1 { --medal: #eca922; }
+.rank-2 { --medal: #9ba9bf; }
+.rank-3 { --medal: #cd773b; }
+#rankingBody :is(.rank-1, .rank-2, .rank-3) {
+  background: color-mix(in srgb, var(--medal) 11%, var(--c-surface));
+  box-shadow: inset 5px 0 var(--medal);
 }
-.parkour-ranking tbody tr:hover {
-  background: color-mix(in srgb, var(--c-primary) 6%, transparent);
+#rankingBody tr:is(:hover,:focus-within) {
+  background: color-mix(in srgb, var(--c-primary) 10%, var(--c-surface));
 }
-.parkour-ranking .rank-cell { white-space: nowrap; }
-.parkour-medal {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-right: 4px;
-  vertical-align: -3px;
-  image-rendering: pixelated;
+@media (max-width: 800px) {
+  .parkour-mapinfo { padding: 1rem; }
+  .parkour-heading { background-size: 40% auto; }
+  .parkour-mapinfo-stat { gap: 1.25rem; }
+  .parkour-page .parkour-ranking :is(td,th):last-child { padding-right: .75rem; }
 }
-
 /* 玩家详情：选手档案式 */
 .parkour-block { margin-top: var(--space-xl); }
 .parkour-block-title {
@@ -2268,15 +2276,14 @@
   .account-sidebar { position: static; }
 }
 @media (max-width: 640px) {
-  .profile-tags { justify-content: center; }
   .account-social-row { grid-template-columns: 1fr; }
   .account-player-uuid { display: none; }
-  .profile-hero {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
-  }
-  .profile-hero .btn { justify-self: center; }
+  .profile-page .container, .parkour-page .container { padding-inline: 1rem; }
+  .profile-page .breadcrumb, .parkour-page .breadcrumb { padding-block: 1rem; }
+  .profile-hero { flex-wrap: wrap; padding-top: 1rem; gap: .875rem; }
+  .profile-avatar { width: 84px; border-width: 4px; margin-top: -3rem; }
+  .profile-meta { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .profile-player-line, .profile-joined { font-size: .8125rem; }
   .parkour-player-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .parkour-stat-grid { justify-content: center; }
   .parkour-stat { padding-left: 0; border-left: 0; }
@@ -2495,9 +2502,9 @@
 }
 @media (max-width: 860px) {
   .profile-body.has-skin { grid-template-columns: 1fr; }
-  .profile-body.has-skin .profile-skin {
-    border-right: 0;
-    border-bottom: 2px solid var(--c-border);
+  .profile-skin {
+    border-left: 0;
+    border-top: 2px solid var(--c-border);
   }
 }
 @media (max-width: 640px) {

@@ -23,12 +23,12 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/css/tokens.css?v=4eb0cd5">
+  <link rel="stylesheet" href="/css/tokens.css?v=072e80f">
   <link rel="stylesheet" href="/css/base.css?v=4eb0cd5">
   <link rel="stylesheet" href="/css/layout.css?v=4eb0cd5">
-  <link rel="stylesheet" href="/css/components.css?v=4eb0cd5">
+  <link rel="stylesheet" href="/css/components.css?v=072e80f-2">
   <link rel="stylesheet" href="/css/pages.css?v=4eb0cd5">
-  <link rel="stylesheet" href="/css/content-pages.css?v=4eb0cd5">
+  <link rel="stylesheet" href="/css/content-pages.css?v=072e80f-2">
 </head>
 <body>
 <script src="/js/components-header.js?v=4eb0cd5"></script>
@@ -36,83 +36,47 @@
 <a href="#main" class="skip-link">跳转到主内容</a>
 
 <!-- ====== Main ====== -->
-<main id="main">
-
-<!-- Page Hero -->
-<section class="page-hero">
+<main id="main" class="work-page">
   <div class="container container-wide">
-    <h1 id="detailTitle">作品详情</h1>
-    <p class="hero-sub" id="detailSub">加载中…</p>
     <nav class="breadcrumb" aria-label="面包屑">
-      <a href="/index.html">首页</a> <span>/</span> <a href="/gallery/">作品展示</a> <span>/</span> <span id="detailCrumb" aria-current="page">作品详情</span>
+      <a href="/">首页</a> <span>/</span> <a id="detailGalleryLink" href="/gallery/">作品展示</a> <span>/</span> <span aria-current="page">作品详情</span>
     </nav>
-  </div>
-</section>
 
-<!-- 全宽相册浏览 -->
-<section class="section" id="detailAlbum" aria-label="作品相册" hidden>
-  <div class="container container-wide">
-    <div class="detail-gallery-wrap" id="detailGalleryWrap">
-      <!-- 左箭头（画廊外部） -->
-      <button class="detail-gallery-arrow detail-gallery-prev" id="galleryPrev" aria-label="上一张">&lt;</button>
-      <!-- 主图画廊 -->
-      <button class="detail-gallery-main" id="detailGallery" aria-label="放大当前图片" aria-haspopup="dialog">
-        <span class="detail-gallery-track" id="galleryTrack" aria-hidden="true"></span>
-        <span class="detail-gallery-counter" id="galleryCounter" aria-live="polite"></span>
-      </button>
-      <!-- 右箭头（画廊外部） -->
-      <button class="detail-gallery-arrow detail-gallery-next" id="galleryNext" aria-label="下一张">&gt;</button>
-    </div>
-    <div class="detail-hero-thumbs" id="galleryThumbs" role="group" aria-label="相册缩略图"></div>
-  </div>
-</section>
-
-<!-- 双栏详情区 -->
-<section class="section section-alt">
-  <div class="container container-wide">
     <div class="detail-layout">
-
-      <!-- 主栏：Markdown 描述 -->
-      <div class="detail-main">
-        <article class="article-body detail-body" id="detailBody"></article>
-      </div>
-
-      <!-- 侧栏 -->
-      <aside class="detail-sidebar" hidden>
-        <div class="detail-sidebar-inner">
-          <!-- 头部信息 -->
-          <div class="detail-sidebar-header">
-            <h2 class="detail-sidebar-title" id="sidebarTitle"></h2>
-            <div class="detail-sidebar-meta">
-              <span class="detail-sidebar-category badge" id="sidebarCategory"></span>
-              <span class="detail-sidebar-author" id="sidebarAuthor"></span>
-            </div>
+      <div class="detail-sidebar">
+        <header class="detail-heading">
+          <div class="detail-meta">
+            <span id="sidebarCategory" class="detail-category"></span>
+            <a class="detail-jump" href="#detailBody">阅读正文 ↓</a>
           </div>
-
-          <!-- 简短描述 -->
-          <div class="detail-sidebar-desc" id="detailDescCard" style="display:none;">
-            <p class="detail-desc-text" id="detailDescText"></p>
-          </div>
-
-          <!-- 底部操作区 -->
-          <div class="detail-sidebar-actions">
-            <!-- 下载按钮 -->
-            <div class="detail-downloads" id="detailDownloads" style="display:none;">
-              <div id="downloadButtons"></div>
-            </div>
-          </div>
+          <h1 id="detailTitle">作品详情</h1>
+          <p id="sidebarAuthor"></p>
+        </header>
+        <div class="detail-summary">
+          <p id="detailSub" role="status">正在加载作品…</p>
+          <section class="detail-downloads" id="detailDownloads" hidden>
+            <h2>作品下载</h2>
+            <div id="downloadButtons"></div>
+          </section>
         </div>
-      </aside>
-
-      <!-- 返回按钮（独立 grid 子元素，移动端通过 CSS order 放到底部） -->
-      <div class="detail-back-wrap">
-        <a href="/gallery/" class="btn btn-outline btn-block detail-back-btn" id="detailBackBtn">← 返回作品列表</a>
       </div>
 
+      <section id="detailAlbum" aria-label="作品相册" hidden>
+        <div class="detail-gallery-wrap">
+          <button class="detail-gallery-main" id="detailGallery" aria-label="放大当前图片" aria-haspopup="dialog">
+            <span class="detail-gallery-track" id="galleryTrack" aria-hidden="true"></span>
+            <span class="detail-gallery-counter" id="galleryCounter" aria-live="polite"></span>
+          </button>
+          <button class="detail-gallery-arrow detail-gallery-prev" id="galleryPrev" aria-label="上一张"></button>
+          <button class="detail-gallery-arrow detail-gallery-next" id="galleryNext" aria-label="下一张"></button>
+        </div>
+        <div class="detail-hero-thumbs" id="galleryThumbs" role="group" aria-label="相册缩略图"></div>
+      </section>
     </div>
-  </div>
-</section>
 
+    <article class="article-body detail-body" id="detailBody" aria-label="作品介绍" tabindex="-1"></article>
+    <a href="/gallery/" class="btn btn-outline" id="detailBackBtn">← 返回作品列表</a>
+  </div>
 </main>
 
 <!-- Lightbox -->
@@ -134,7 +98,7 @@
 <script defer src="/js/cjk-spacing.js?v=4eb0cd5"></script>
 <script defer src="/js/code-highlight.js?v=4eb0cd5"></script>
 <script defer src="/js/lightbox.js?v=4eb0cd5"></script>
-<script defer src="/js/gallery-detail.js?v=4eb0cd5"></script>
+<script defer src="/js/gallery-detail.js?v=072e80f"></script>
 
 <!-- 全局交互脚本 -->
 <script defer src="/js/nav.js?v=4eb0cd5"></script>

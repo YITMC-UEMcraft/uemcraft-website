@@ -30,16 +30,14 @@
 
   function renderProfile(user) {
     var avatar = document.getElementById('profileAvatar');
-    if (user.avatar) {
-      avatar.src = user.avatar;
-      avatar.alt = user.nickname || '';
-      avatar.style.display = '';
-    } else {
-      avatar.style.display = 'none';
-    }
+    avatar.onerror = function () {
+      avatar.onerror = null;
+      avatar.src = '/assets/img/avatars/unknown.png';
+    };
+    avatar.src = user.avatar || '/assets/img/avatars/unknown.png';
     var nickEl = document.getElementById('profileNickname');
     nickEl.textContent = user.nickname || '未命名用户';
-    nickEl.title = user.nickname || '';
+    document.title = nickEl.textContent + ' — 公开主页 — UEMCraft';
 
     var tagsEl = document.getElementById('profileTags');
     if (tagsEl) {
@@ -51,13 +49,10 @@
     }
 
     var playerLine = document.getElementById('profilePlayerLine');
-    playerLine.title = user.player_name ? '展示角色：' + user.player_name : '';
-    if (user.player_name) {
-      playerLine.textContent = '展示角色：' + user.player_name;
-    } else {
-      playerLine.textContent = '';
-    }
-    document.getElementById('profileJoined').textContent = formatTs(user.created_at);
+    playerLine.textContent = user.player_name ? '展示角色　' + user.player_name : '';
+    var joined = document.getElementById('profileJoined');
+    joined.textContent = formatTs(user.created_at);
+    joined.parentElement.hidden = !user.created_at;
 
     // 简介：空则给弱化占位
     var bio = document.getElementById('profileBio');
@@ -65,7 +60,7 @@
       bio.textContent = user.bio;
       bio.classList.remove('is-empty');
     } else {
-      bio.textContent = '这个人很懒，还没有写简介。';
+      bio.textContent = '这位成员还没有填写简介。';
       bio.classList.add('is-empty');
     }
 
