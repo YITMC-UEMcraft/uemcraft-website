@@ -4,7 +4,7 @@
  * --------------------------------
  * 公开接口：
  *   GET  ?action=list&page=1&limit=20      （仅返回 status=approved 的留言）
- *   POST ?action=post                      （JSON {name, content}）
+ *   POST ?action=post                      （游客传 name，登录后由会话决定署名。account_id 仅校验身份变化）
  *
  * 管理接口（需管理员会话，权限节点：wall）：
  *   GET  ?action=admin_list&page=1&limit=20&status=all|approved|hidden
@@ -215,10 +215,26 @@ try {
         }
 
         $input = readInput();
-        $name = trim($input['name'] ?? '');
+        $user = isset($_COOKIE[AUTH_COOKIE_NAME]) ? currentUser(getSiteDb()) : null;
+        $accountId = (int) ($user['id'] ?? 0);
+        // 登录状态变化时先让用户确认新署名，避免把账号留言静默转为游客留言。
+        if (array_key_exists('account_id', $input) && $input['account_id'] !== $accountId) {
+            json_response(['success' => false, 'error' => '登录状态已变化，请确认署名后重新提交',
+                'account' => $user ? ['id' => $accountId, 'nickname' => $user['nickname']] : null], 409);
+        }
+        if ($user) {
+            $name = trim($user['nickname']);
+            if ($name === '') $name = '皮肤站用户';
+            // 兼容现有 MySQL 留言表的 20 字符上限。
+            if (charCount($name) > MAX_NAME_LENGTH) {
+                $name = implode('', array_slice(preg_split('//u', $name, -1, PREG_SPLIT_NO_EMPTY), 0, MAX_NAME_LENGTH));
+            }
+        } else {
+            $name = trim($input['name'] ?? '');
+        }
         $content = trim($input['content'] ?? '');
 
-        if (charCount($name) < MIN_NAME_LENGTH || charCount($name) > MAX_NAME_LENGTH) {
+        if (!$user && (charCount($name) < MIN_NAME_LENGTH || charCount($name) > MAX_NAME_LENGTH)) {
             json_response(['success' => false, 'error' => '昵称长度需在 2–20 个字符之间'], 400);
         }
         if ($content === '' || charCount($content) > MAX_CONTENT_LENGTH) {
@@ -376,7 +392,7 @@ try {
         $name = array_key_exists('name', $input) ? trim($input['name']) : $existing['name'];
         $content = array_key_exists('content', $input) ? trim($input['content']) : $existing['content'];
 
-        if (charCount($name) < MIN_NAME_LENGTH || charCount($name) > MAX_NAME_LENGTH) {
+        if ($name !== $existing['name'] && (charCount($name) < MIN_NAME_LENGTH || charCount($name) > MAX_NAME_LENGTH)) {
             json_response(['success' => false, 'error' => '昵称长度需在 2–20 个字符之间'], 400);
         }
         if ($content === '' || charCount($content) > MAX_CONTENT_LENGTH) {

@@ -40,6 +40,11 @@
 
 /* 留言编辑区与列表对齐，短屏可自然滚动 */
 .wall-layout { display: grid; gap: var(--space-xl); align-items: start; }
+.wall-identity { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:var(--space-xs); margin-bottom:var(--space-sm); }
+.wall-form .wall-identity label { margin:0; }
+.wall-identity a { color:var(--c-primary); font-size:var(--fs-sm); }
+.wall-identity a:hover { text-decoration:underline; }
+#wallName[readonly] { background:var(--c-bg-2); }
 .wall-layout .section-head { text-align: left; margin-bottom: var(--space-lg); }
 .wall-layout .section-head h2 { margin-bottom: 0; }
 .wall-board .section-head { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }

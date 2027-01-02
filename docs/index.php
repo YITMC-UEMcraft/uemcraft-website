@@ -150,7 +150,7 @@ if ($isDetail) {
 <script defer src="/js/lightbox.js?v=4eb0cd5"></script>
 
 <!-- 文档页面逻辑 -->
-<script defer src="/js/docs.js?v=4eb0cd5"></script>
+<script defer src="/js/docs.js?v=9e796cd"></script>
 
 <?php if ($isDetail): ?>
 <script>

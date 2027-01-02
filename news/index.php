@@ -117,7 +117,7 @@ $iso_date = $article_date ? $article_date . 'T00:00:00+08:00' : '';
   <link rel="stylesheet" href="/css/layout.css?v=4eb0cd5">
   <link rel="stylesheet" href="/css/components.css?v=4eb0cd5">
   <link rel="stylesheet" href="/css/pages.css?v=4eb0cd5">
-  <link rel="stylesheet" href="/css/content-pages.css?v=4eb0cd5">
+  <link rel="stylesheet" href="/css/content-pages.css?v=9e796cd">
 </head>
 <body>
 
@@ -125,55 +125,50 @@ $iso_date = $article_date ? $article_date . 'T00:00:00+08:00' : '';
 <a href="#main" class="skip-link">跳转到主内容</a>
 
 <!-- ====== Main ====== -->
-<main id="main">
+<main id="main" class="news-page">
 
 <?php if ($isDetail): ?>
 <!-- 文章详情页 -->
-<section class="page-hero article-header">
-  <div class="container">
-    <h1 id="articleTitle">资讯动态</h1>
-    <p class="hero-sub" id="articleSub">加载中…</p>
+<article class="news-article" aria-labelledby="articleTitle">
+  <header class="container news-heading">
     <nav class="breadcrumb" aria-label="面包屑">
       <a href="/index.html">首页</a> <span>/</span> <a href="/news/">资讯动态</a> <span>/</span> <span id="articleCrumb" aria-current="page">加载中…</span>
     </nav>
-  </div>
-  <figure id="articleCover" hidden>
-    <img alt="" fetchpriority="high">
-    <figcaption></figcaption>
-  </figure>
-</section>
+    <h1 id="articleTitle">资讯动态</h1>
+    <p class="hero-sub" id="articleSub">加载中…</p>
+    <div class="article-meta" id="articleMeta" style="display:none;"></div>
+    <figure id="articleCover" hidden>
+      <button type="button" aria-label="放大查看封面" aria-haspopup="dialog" title="放大查看封面">
+        <img alt="" fetchpriority="high">
+      </button>
+      <figcaption></figcaption>
+    </figure>
+  </header>
 
-<section class="section">
   <div class="container article-container">
-    <div class="article-meta reveal" id="articleMeta" style="display:none;"></div>
-    <article class="article-body reveal" id="articleContent"></article>
+    <div class="article-body" id="articleContent"></div>
     <div class="article-return">
       <a href="/news/" class="btn btn-outline">← 返回资讯列表</a>
     </div>
   </div>
-</section>
+</article>
+<dialog id="coverPreview" class="lightbox" aria-label="封面预览">
+  <button type="button" class="lightbox-close" aria-label="关闭"></button>
+  <div class="lightbox-body"><img class="lightbox-img" alt=""></div>
+</dialog>
 
 <?php else: ?>
 <!-- 新闻列表页 -->
-<section class="page-hero">
-  <div class="container">
-    <h1>资讯动态</h1>
-    <p class="hero-sub">关注 UEMCraft 的最新消息与公告</p>
-    <nav class="breadcrumb" aria-label="面包屑">
-      <a href="/index.html">首页</a> <span>/</span> <span>资讯动态</span>
-    </nav>
-  </div>
-</section>
-
-<section class="section section-alt">
-  <div class="container">
-    <div class="section-head reveal">
-      <span class="section-label">INFORMATION</span>
-      <h2>所有资讯</h2>
-    </div>
-    <div id="newsList"></div>
-  </div>
-</section>
+<header class="container news-heading">
+  <nav class="breadcrumb" aria-label="面包屑">
+    <a href="/index.html">首页</a> <span>/</span> <span aria-current="page">资讯动态</span>
+  </nav>
+  <h1>资讯动态</h1>
+  <p class="hero-sub">关注 UEMCraft 的最新消息与公告</p>
+</header>
+<div class="container news-feed">
+  <div id="newsList"></div>
+</div>
 <?php endif; ?>
 
 </main>
@@ -190,8 +185,9 @@ $iso_date = $article_date ? $article_date . 'T00:00:00+08:00' : '';
 <script defer src="/js/cjk-spacing.js?v=4eb0cd5"></script>
 <?php if ($isDetail): ?>
 <script defer src="/js/code-highlight.js?v=4eb0cd5"></script>
+<script defer src="/js/lightbox.js?v=4eb0cd5"></script>
 <?php endif; ?>
-<script defer src="/js/content.js?v=4eb0cd5"></script>
+<script defer src="/js/content.js?v=9e796cd"></script>
 
 <!-- 全局交互脚本 -->
 <script defer src="/js/nav.js?v=4eb0cd5"></script>

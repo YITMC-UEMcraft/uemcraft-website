@@ -90,12 +90,17 @@
   /* header 是同步 document.write 注入、来不及等接口，先渲染「登录」按钮，
      me 成功后再补丁为头像+昵称徽章；未登录保持原样 */
   function hydrateAuth() {
-    fetch('/api/auth.php?action=me', { credentials: 'same-origin' }).then(function (res) {
+    window.UEMHeaderAccount = fetch('/api/auth.php?action=me', { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
       if (!res.ok) return null;
       return res.json();
     }).then(function (json) {
-      if (!json || !json.success || !json.data) return;
+      if (!json || !json.success || !json.data) return null;
       var data = json.data;
+      // 留言表单复用导航栏的请求，只共享署名所需字段。
+      return { id: data.id, nickname: data.nickname, avatar: data.avatar };
+    }).catch(function () { return null; });
+    window.UEMHeaderAccount.then(function (data) {
+      if (!data) return;
       var el = document.getElementById('headerAuth');
       if (el) {
         // 仅显示皮肤站头像（透明 PNG），不渲染用户名

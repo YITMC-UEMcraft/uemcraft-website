@@ -10,6 +10,8 @@
 
   var form = document.getElementById('wallForm');
   var nameInput = document.getElementById('wallName');
+  var loginLink = document.getElementById('wallLogin');
+  var accountId = 0;
   var contentInput = document.getElementById('wallContent');
   var charCount = document.getElementById('charCount');
   var submitBtn = document.getElementById('submitBtn');
@@ -159,13 +161,47 @@
 
   /* ---- Submit form ---- */
   if (form) {
+    function setAccount(account) {
+      accountId = account ? account.id : 0;
+      document.getElementById('wallNameLabel').textContent = accountId ? '皮肤站昵称' : '游客昵称';
+      loginLink.hidden = !!accountId;
+      if (accountId) {
+        var nickname = (account.nickname || '').trim() || '皮肤站用户';
+        nameInput.value = Array.from(nickname).slice(0, 20).join('');
+      } else if (nameInput.readOnly) {
+        nameInput.value = '';
+      }
+      nameInput.readOnly = !!accountId;
+      setInvalid(nameInput, false);
+    }
+
+    // 仅在当前标签页跨登录跳转保留正文，返回后立即移除，不自动发表。
+    var draftKey = 'uemcraft-wall-login-draft';
+    loginLink.addEventListener('click', function() {
+      try { sessionStorage.setItem(draftKey, contentInput.value); } catch (e) {}
+    });
+    try {
+      var draft = sessionStorage.getItem(draftKey);
+      sessionStorage.removeItem(draftKey);
+      if (draft && !contentInput.value) {
+        contentInput.value = draft;
+        contentInput.dispatchEvent(new Event('input'));
+      }
+    } catch (e) {}
+
+    submitBtn.disabled = true;
+    Promise.resolve(window.UEMHeaderAccount).then(function(account) {
+      setAccount(account);
+      submitBtn.disabled = false;
+    });
+
     form.addEventListener('submit', function(e) {
       e.preventDefault();
       if (submitBtn.disabled) return;
 
       var name = (nameInput.value || '').trim();
       var content = (contentInput.value || '').trim();
-      setInvalid(nameInput, Array.from(name).length < 2 || name.length > 20);
+      setInvalid(nameInput, !accountId && (Array.from(name).length < 2 || name.length > 20));
       setInvalid(contentInput, !content || content.length > 500);
       var invalid = form.querySelector('[aria-invalid="true"]');
       if (invalid) return invalid.focus();
@@ -190,11 +226,15 @@
               showFormMessage('留言发表成功！', 'success');
             }
             if (nameInput.value.trim() === name && contentInput.value.trim() === content) {
-              form.reset();
+              contentInput.value = '';
+              if (!accountId) nameInput.value = '';
               charCount.textContent = '0';
               charCount.classList.remove('is-max');
             }
             loadMessages(1);
+          } else if (xhr.status === 409) {
+            setAccount(res.account);
+            showFormMessage(res.error, 'info');
           } else {
             showFormMessage(res.error || '发表失败，请稍后重试', 'error');
           }
@@ -202,7 +242,9 @@
           showFormMessage('网络错误，请稍后重试', 'error');
         }
       };
-      xhr.send(JSON.stringify({ name: name, content: content }));
+      var payload = { account_id: accountId, content: content };
+      if (!accountId) payload.name = name;
+      xhr.send(JSON.stringify(payload));
     });
 
     // Clear error on input

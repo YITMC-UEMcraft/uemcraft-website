@@ -220,7 +220,7 @@
     var item = items.get(Number(card.dataset.id));
     var name = e.target.elements.nickname.value.trim();
     var content = e.target.elements.content.value.trim();
-    if (Array.from(name).length < 2 || !content) {
+    if ((name !== item.name && Array.from(name).length < 2) || !content) {
       Auth.showMessage(card.querySelector('.wall-form-message'), '昵称需为 2 至 20 个字符，内容不能为空', 'error');
       return;
     }

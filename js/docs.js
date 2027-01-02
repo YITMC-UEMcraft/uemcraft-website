@@ -185,25 +185,86 @@
     container.innerHTML = html;
   }
 
+  // 仅在标准链接解析失败时，兼容 [章节](#带 空格) 的写法，不改动代码块或外部 URL。
+  function parseDoc(markdown) {
+    class DocTokenizer extends marked.Tokenizer {
+      link(src) {
+        var token = super.link(src);
+        if (token) return token;
+        var match = /^\[([^\]\n]+)\]\((#[^()<>\n]*[ \t][^()<>\n]+)\)/.exec(src);
+        if (!match) return;
+        token = super.link('[' + match[1] + '](<' + match[2] + '>)');
+        if (token) token.raw = match[0];
+        return token;
+      }
+    }
+    return marked.parse(markdown, { gfm: true, breaks: false, tokenizer: new DocTokenizer() });
+  }
+
+  // marked 不再生成标题 ID。保留原有的 heading-N 链接，同时识别 Markdown 常用的标题锚点。
+  function indexHeadings(contentEl) {
+    var aliases = new Map();
+    var loose = new Map();
+    var section = 0;
+
+    function normalize(text) {
+      return text.normalize('NFKC').trim().toLowerCase();
+    }
+
+    // 不同编辑器对标点、空格和章节编号的处理不同。宽松匹配只接受唯一结果。
+    function compact(text) {
+      return text.replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+    }
+    function addLoose(text, heading) {
+      var key = compact(text);
+      if (key && loose.get(key) !== heading) loose.set(key, loose.has(key) ? null : heading);
+    }
+
+    contentEl.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(function (heading, i) {
+      var tocHeading = heading.matches('h2,h3');
+      var id = tocHeading ? 'heading-' + section++ : 'docs-heading-' + i;
+      if (!heading.id || document.getElementById(heading.id) !== heading) {
+        while (document.getElementById(id)) id += '-';
+        heading.id = id;
+      }
+
+      var title = normalize(heading.textContent);
+      if (!title) return;
+      var slug = title.replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+      var unique = slug;
+      for (var n = 1; aliases.has(unique); n++) unique = slug + '-' + n;
+      aliases.set(unique, heading);
+      if (!aliases.has(title)) aliases.set(title, heading);
+      addLoose(title, heading);
+      addLoose(title.replace(/^\(?(?:[一二三四五六七八九十百]+|\d+(?:\.\d+)*)[、.)\s]+/u, ''), heading);
+    });
+
+    function resolve(hash) {
+      if (!hash) return null;
+      var id;
+      try { id = decodeURIComponent(hash.slice(1)); } catch (_) { return null; }
+      var exact = document.getElementById(id);
+      if (exact) return contentEl.contains(exact) ? exact : null;
+      var name = normalize(id);
+      return aliases.get(name) || loose.get(compact(name));
+    }
+
+    // 改写真实 href，让复制链接、在新标签页打开和普通点击指向同一节。
+    contentEl.querySelectorAll('a[href^="#"]').forEach(function (link) {
+      var heading = resolve(link.hash);
+      if (heading) link.setAttribute('href', '#' + encodeURIComponent(heading.id));
+    });
+    return resolve;
+  }
+
   /* ---- 本页目录：渲染到右侧 .docs-outline（没有 h2/h3 时整栏隐藏） ---- */
   function buildTOC(contentEl) {
     var tocNav = document.getElementById('docsToc');
     var outline = document.getElementById('docsOutline');
     if (!tocNav || !outline) return;
 
+    var resolve = indexHeadings(contentEl);
     var headings = contentEl.querySelectorAll('h2, h3');
-
-    // 没有 h2/h3：整栏收起来，不留一个点不动的空盒子
-    if (headings.length === 0) {
-      tocNav.innerHTML = '';
-      outline.classList.add('is-empty');
-      outline.classList.remove('is-open');
-      return;
-    }
-
-    headings.forEach(function (h, i) {
-      if (!h.id) h.id = 'heading-' + i;
-    });
 
     var html = '';
     headings.forEach(function (h) {
@@ -211,25 +272,47 @@
       html += '<a href="#' + encodeURIComponent(h.id) + '" class="docs-toc-link' + level + '">' + escapeHtml(h.textContent) + '</a>';
     });
     tocNav.innerHTML = html;
-    outline.classList.remove('is-empty');
+    outline.classList.toggle('is-empty', !headings.length);
 
-    // 异步正文加载后处理直达链接，在图片加载和字体替换后保持定位。
-    // 用户开始自己滚动时立即停止校正。
+    // 图片加载时先让原生平滑滚动完成，再校正偏移。用户接管滚动后停止校正。
     var target = null;
+    var scrolling = false;
+    var resized = false;
+    var fallbackTimer;
     function correct() {
-      if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (!target) return;
+      if (scrolling) resized = true;
+      else target.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
-    function jump(hash) {
-      var id;
-      try { id = decodeURIComponent(hash.slice(1)); } catch (error) { return; }
-      var heading = document.getElementById(id);
-      if (!heading || !contentEl.contains(heading)) return;
+    function finishScroll() {
+      scrolling = false;
+      if (resized) correct();
+      resized = false;
+    }
+    function stopCorrection() {
+      target = null;
+      scrolling = resized = false;
+      clearTimeout(fallbackTimer);
+    }
+    function scheduleFallback() {
+      clearTimeout(fallbackTimer);
+      fallbackTimer = setTimeout(finishScroll, 300);
+    }
+    function jump(heading, animate) {
+      stopCorrection();
+      if (!heading) return;
       target = heading;
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
-      correct();
+      if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        scrolling = true;
+        target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        if (!('onscrollend' in document)) scheduleFallback();
+      } else {
+        correct();
+      }
     }
-    function stopCorrection() { target = null; }
+    document.addEventListener('scrollend', finishScroll);
     ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (ev) {
       window.addEventListener(ev, stopCorrection, { passive: true });
     });
@@ -237,29 +320,36 @@
 
     function onAnchor(e) {
       var link = e.target.closest('a[href^="#"]');
-      if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      var heading = resolve(link.hash);
+      if (!heading || link.target === '_blank' || link.hasAttribute('download')) return;
       if (tocNav.contains(link)) {
         outline.classList.remove('is-open');
         document.getElementById('docsOutlineToggle').setAttribute('aria-expanded', 'false');
       }
-      if (!link.hash) return;
       e.preventDefault();
       if (location.hash !== link.hash) history.pushState(null, '', link.hash);
-      jump(link.hash);
+      jump(heading, true);
     }
     tocNav.addEventListener('click', onAnchor);
     contentEl.addEventListener('click', onAnchor);
-    window.addEventListener('hashchange', function () { jump(location.hash); });
-    if (location.hash) jump(location.hash);
+    window.addEventListener('hashchange', function () { jump(resolve(location.hash)); });
+    if (location.hash) jump(resolve(location.hash));
 
     // 滚动高亮当前小节
     var links = tocNav.querySelectorAll('.docs-toc-link');
     function onScroll() {
+      if (scrolling && !('onscrollend' in document)) scheduleFallback();
+      if (!headings.length) return;
       // 用视口位置判断当前小节（不依赖特定滚动容器）
       var current = null;
+      var top = parseFloat(getComputedStyle(headings[0]).scrollMarginTop) + 2;
       headings.forEach(function (h) {
-        if (h.getBoundingClientRect().top <= 140) current = h;
+        if (h.getBoundingClientRect().top <= top) current = h;
       });
+      // 文末空间不足时，最后几节的标题可能无法滚到视口顶部。
+      if (target && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1 &&
+          target.matches('h2,h3')) current = target;
       links.forEach(function (link, index) {
         var active = current === headings[index];
         if (link.classList.toggle('is-active', active)) link.setAttribute('aria-current', 'location');
@@ -318,8 +408,7 @@
     document.title = doc.title + ' — 指南与文档 — UEMCraft';
     document.getElementById('docsCrumb').textContent = doc.title;
     if (typeof marked === 'undefined') throw new Error('Markdown 引擎加载失败');
-    marked.setOptions({ gfm: true, breaks: false, headerIds: true, mangle: false, sanitize: false });
-    body.innerHTML = marked.parse(doc.content || '');
+    body.innerHTML = parseDoc(doc.content || '');
     if (!body.querySelector('h1')) {
       var heading = document.createElement('h1');
       heading.textContent = doc.title;

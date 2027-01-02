@@ -72,17 +72,19 @@ function formatViews(n) {
   return String(n);
 }
 
-function renderNewsCard(item) {
+function renderNewsCard(item, layout) {
   var a = document.createElement('a');
   a.className = 'news-card' + (item.is_pinned ? ' is-pinned' : '');
   a.href = newsUrl(item.slug);
   var pinBadge = item.is_pinned ? '<span class="pinned-badge">置顶</span>' : '';
   var views = '<span class="news-views">' + formatViews(item.view_count) + ' 阅读</span>';
+  var titleTag = layout === 'list' ? 'h2' : 'div';
   a.innerHTML =
     '<div class="news-date">' + pinBadge + escapeHtml(formatDate(item.date)) + '</div>' +
-    '<div class="news-title">' + escapeHtml(item.title) + '</div>' +
+    '<' + titleTag + ' class="news-title">' + escapeHtml(item.title) + '</' + titleTag + '>' +
     '<div class="news-excerpt">' + escapeHtml(item.excerpt) + '</div>' +
     views;
+  if (layout === 'list') addCover(a, item.cover);
   return a;
 }
 
@@ -232,7 +234,9 @@ function initNewsList(grid) {
     try {
       var result = await fetchArticleIndex(page, 12);
       if (page === 1 && !result.data.length) listMessage(grid, '还没有发布资讯。');
-      var cards = result.data.map(renderNewsCard);
+      var cards = result.data.map(function (item) {
+        return renderNewsCard(item, 'list');
+      });
       grid.append(...cards);
       if (page > 1 && cards.length) cards[0].focus({ preventScroll: true });
       if (page >= (result.pages || 1) || !cards.length) more.remove();
@@ -337,14 +341,12 @@ function buildMetaHtml(item) {
             '<span class="article-meta-value">' + escapeHtml(formatDate(item.date)) + '</span>' +
           '</div>';
   if (item.author) {
-    html += '<span class="article-meta-sep" aria-hidden="true">-</span>';
     html += '<div class="article-meta-item">' +
               '<span class="article-meta-label">作者</span>' +
               '<span class="article-meta-value">' + escapeHtml(item.author) + '</span>' +
             '</div>';
   }
   if (item.view_count !== undefined) {
-    html += '<span class="article-meta-sep" aria-hidden="true">-</span>';
     html += '<div class="article-meta-item">' +
               '<span class="article-meta-label">阅读</span>' +
               '<span class="article-meta-value">' + formatViews(item.view_count) + '</span>' +
@@ -366,7 +368,7 @@ function renderArticleError(titleEl, subEl, crumbEl, coverEl, metaEl, contentEl,
   if (crumbEl) crumbEl.textContent = '文章不存在';
   if (coverEl) coverEl.hidden = true;
   if (metaEl) metaEl.style.display = 'none';
-  if (contentEl) contentEl.innerHTML = '<p>' + escapeHtml(msg || '没有找到对应的文章。') + '，<a href="/news/">返回资讯列表</a>。</p>';
+  if (contentEl) contentEl.replaceChildren();
 }
 
 function renderArticleData(item) {
@@ -390,9 +392,24 @@ function renderArticleData(item) {
 
   if (coverEl && item.cover) {
     var image = coverEl.querySelector('img');
+    var preview = document.getElementById('coverPreview');
+    image.alt = item.cover_caption || item.title;
     coverEl.querySelector('figcaption').textContent = item.cover_caption || '';
-    image.onload = function () { coverEl.hidden = false; };
+    image.onerror = function () { coverEl.hidden = true; };
     image.src = item.cover;
+    coverEl.hidden = false;
+    var zoom = coverEl.querySelector('button');
+    if (!window.UEMLightbox || !preview || !preview.showModal) {
+      zoom.replaceWith(image);
+    } else {
+      zoom.addEventListener('click', function () {
+        window.UEMLightbox.enhance(preview);
+        var fullImage = preview.querySelector('img');
+        fullImage.src = image.currentSrc || image.src;
+        fullImage.alt = image.alt;
+        preview.showModal();
+      });
+    }
   }
 
   if (metaEl) {
